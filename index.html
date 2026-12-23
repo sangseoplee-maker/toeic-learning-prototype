@@ -1,0 +1,2721 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F6F8">
+<title>토익 학습 프로토타입</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root {
+  --ground: #F5F6F8; --card: #FFFFFF; --fill: #F1F3F6; --fill-strong: #E7EAF0;
+  --text: #101114; --quiet: #5F6670; --faint: #646C78;
+  --key: #101114; --on-key: #FFFFFF;
+  --accent: #2B5CE6; --on-accent: #FFFFFF; --accent-ink: #1F44B3; --accent-soft: #E9EEFF;
+  --ok: #0E7A56; --ok-soft: #E3F4EC; --bad: #C4312A; --bad-soft: #FBEAE8;
+  --warn: #9A5607; --warn-soft: #FBF0DD;
+  --star: #8A5B00;
+  --line: rgba(16,17,20,.09);
+  --shadow: 0 1px 2px rgba(16,17,20,.04), 0 10px 28px rgba(16,17,20,.05);
+  --r-lg: 20px; --r-md: 14px; --r-sm: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #0E0F12; --card: #181A1F; --fill: #21242B; --fill-strong: #2A2E37;
+    --text: #F3F4F6; --quiet: #B4B9C2; --faint: #8F97A5;
+    --key: #F3F4F6; --on-key: #101114;
+    --accent: #7FA3FF; --on-accent: #0E0F12; --accent-ink: #A8C1FF; --accent-soft: rgba(127,163,255,.15);
+    --ok: #5ADEA6; --ok-soft: rgba(90,222,166,.14); --bad: #FF8A80; --bad-soft: rgba(255,138,128,.14);
+    --warn: #FFC069; --warn-soft: rgba(255,192,105,.14);
+    --star: #E7B84B;
+    --line: rgba(255,255,255,.09); --shadow: none;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--ground); color: var(--text);
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all; overflow-wrap: break-word;
+  font-size: 15px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  transition: background .2s ease;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--accent-ink); }
+.hidden { display: none !important; }
+.ic { width: 22px; height: 22px; display: block; flex: 0 0 auto; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- shell ---------- */
+#shell { min-height: 100vh; }
+.topbar {
+  position: sticky; top: 0; z-index: 30;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
+  background: var(--ground);
+}
+.brand { font-weight: 800; font-size: 18px; letter-spacing: -.02em; display: flex; align-items: baseline; gap: 7px; }
+.brand .proto { font-size: 11px; font-weight: 700; color: var(--quiet); border: 1px solid var(--line); border-radius: 999px; padding: 2px 7px; letter-spacing: 0; }
+.top-stats { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.chip {
+  -webkit-appearance: none; appearance: none; border: 1px solid transparent;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 999px;
+  background: var(--fill); color: var(--text); font-size: 13.5px; font-weight: 600;
+  white-space: nowrap; flex: 0 0 auto;
+  transition: transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+}
+button.chip:active { transform: scale(.97); }
+.chip.active { background: var(--key); color: var(--on-key); }
+.chip.static { min-height: 34px; min-width: 0; padding: 0 11px; font-size: 12.5px; background: var(--card); border-color: var(--line); cursor: default; }
+.chip.sm { min-height: 44px; padding: 0 13px; font-size: 13px; }
+.part-chip-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.part-chip-grid .chip { width: 100%; min-width: 0; }
+.tier-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: 0 0 auto; }
+.hscroll { display: flex; gap: 8px; overflow-x: auto; padding: 2px 16px 8px; margin: 0 -16px; min-width: 0; scrollbar-width: none; }
+.hscroll::-webkit-scrollbar { display: none; }
+
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: var(--card); border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.tabbtn {
+  -webkit-appearance: none; appearance: none; border: 0; background: transparent;
+  min-height: 58px; padding: 7px 0 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  color: var(--quiet); font-size: 11px; font-weight: 600; letter-spacing: -.01em;
+  transition: color .15s ease-out, transform .12s ease-out;
+}
+.tabbtn:active { transform: scale(.96); }
+.tabbtn .ic { width: 22px; height: 22px; }
+.tabbtn.active { color: var(--accent); font-weight: 800; }
+.tabbtn.active .tabdot { width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+.tabdot { width: 4px; height: 4px; border-radius: 50%; background: transparent; }
+
+.view-host { padding: 4px 16px calc(96px + env(safe-area-inset-bottom, 0px)); max-width: 680px; margin: 0 auto; min-width: 0; }
+.view-enter { animation: viewIn .18s ease-out; }
+@keyframes viewIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------- generic ---------- */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px; box-shadow: var(--shadow); min-width: 0; }
+.card + .card { margin-top: 12px; }
+.card.plain { box-shadow: none; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 22px 2px 10px; }
+.section-head h2 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.02em; }
+.section-head .sub { font-size: 12.5px; color: var(--quiet); font-weight: 500; }
+.muted { color: var(--quiet); }
+.faint { color: var(--faint); }
+.small { font-size: 12.5px; line-height: 1.5; }
+.tiny { font-size: 11.5px; line-height: 1.45; }
+.title { font-size: 20px; font-weight: 800; letter-spacing: -.02em; margin: 6px 2px 4px; text-wrap: balance; }
+.page-sub { color: var(--quiet); font-size: 13px; margin: 0 2px 14px; }
+.row { display: flex; align-items: center; gap: 10px; }
+.between { justify-content: space-between; }
+.wrap { flex-wrap: wrap; }
+.grow { flex: 1; min-width: 0; }
+.stack > * + * { margin-top: 10px; }
+.divider { height: 1px; background: var(--line); margin: 14px 0; }
+.num { font-variant-numeric: tabular-nums; }
+
+.btn {
+  -webkit-appearance: none; appearance: none; border: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 18px; border-radius: 14px;
+  background: var(--fill); color: var(--text); font-size: 15px; font-weight: 700; letter-spacing: -.01em;
+  transition: transform .12s ease-out, background .15s ease-out, opacity .15s ease-out;
+  text-decoration: none;
+}
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: 1; background: var(--fill); color: var(--quiet); cursor: not-allowed; }
+.btn:disabled:active { transform: none; }
+.btn-primary { background: var(--key); color: var(--on-key); }
+.btn-accent { background: var(--accent); color: var(--on-accent); }
+.btn-danger { background: var(--bad); color: var(--card); }
+.btn-ghost { background: transparent; border: 1px solid var(--line); }
+.btn-primary:disabled, .btn-accent:disabled, .btn-danger:disabled { background: var(--fill); color: var(--quiet); }
+.btn-ghost:disabled { background: transparent; border-color: var(--line); color: var(--faint); }
+.btn-sm { min-height: 44px; padding: 0 14px; font-size: 13.5px; border-radius: 12px; }
+.btn-block { width: 100%; }
+.btn-big { min-height: 58px; font-size: 16.5px; border-radius: 18px; width: 100%; }
+
+.seg { display: flex; gap: 2px; background: var(--fill); border-radius: 999px; padding: 4px; min-width: 0; }
+.seg button {
+  -webkit-appearance: none; appearance: none; border: 0; background: transparent; color: var(--quiet);
+  flex: 1; min-width: 0; min-height: 44px; padding: 0 8px; border-radius: 999px; font-size: 13.5px; font-weight: 600; white-space: nowrap;
+  transition: background .15s ease-out, color .15s ease-out, transform .12s ease-out;
+}
+.seg button:active { transform: scale(.97); }
+.seg button.active { background: var(--card); color: var(--text); font-weight: 800; box-shadow: 0 1px 4px rgba(0,0,0,.10); }
+
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.pill-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.reason-weak { background: var(--accent-soft); color: var(--accent-ink); }
+.reason-ok { background: var(--ok-soft); color: var(--ok); }
+.reason-review { background: var(--warn-soft); color: var(--warn); }
+.reason-anchor { background: var(--fill); color: var(--quiet); }
+.reason-part { background: var(--fill); color: var(--text); }
+.reason-mock { background: var(--accent-soft); color: var(--accent-ink); }
+.reason-direct { background: var(--fill); color: var(--quiet); }
+.state-tag { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 8px; font-size: 11.5px; font-weight: 700; }
+.state-tag.ok { background: var(--ok-soft); color: var(--ok); }
+.state-tag.bad { background: var(--bad-soft); color: var(--bad); }
+.state-tag.none { background: var(--fill); color: var(--quiet); }
+.state-tag.warn { background: var(--warn-soft); color: var(--warn); }
+.part-badge { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 8px; background: var(--fill); font-size: 11.5px; font-weight: 800; letter-spacing: .01em; }
+.stars { color: var(--star); font-size: 12.5px; letter-spacing: 1px; white-space: nowrap; }
+.vocab-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 3px 10px; border-radius: 999px; background: var(--fill); font-size: 12.5px; }
+
+.field {
+  -webkit-appearance: none; appearance: none; width: 100%;
+  min-height: 46px; padding: 0 14px; border-radius: 14px; border: 1.5px solid var(--line);
+  background: var(--card); color: var(--text); font-size: 14.5px;
+  transition: border-color .15s ease-out, box-shadow .15s ease-out;
+}
+.field::placeholder { color: var(--faint); }
+.field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* ---------- home ---------- */
+.hero { display: flex; gap: 18px; align-items: center; }
+.ring-wrap { position: relative; width: 128px; height: 128px; flex: 0 0 auto; }
+.ring-wrap svg { width: 128px; height: 128px; transform: rotate(-90deg); }
+.ring-track { fill: none; stroke: var(--fill); stroke-width: 10; }
+.ring-fill { fill: none; stroke: var(--accent); stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset .5s ease-out; }
+.ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 10px; }
+.ring-label { font-size: 10.5px; color: var(--quiet); font-weight: 600; }
+.ring-value { font-size: 21px; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; }
+.ring-unit { font-size: 10.5px; color: var(--quiet); }
+.hero-info { flex: 1; min-width: 0; }
+.kpi { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
+.kpi + .kpi { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.kpi b { font-size: 15px; font-weight: 800; }
+.progress { height: 7px; border-radius: 999px; background: var(--fill); overflow: hidden; }
+.progress > i { display: block; width: 100%; height: 100%; border-radius: 999px; background: var(--accent); transform-origin: 0 50%; transition: transform .35s ease-out; }
+.quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.quick-btn {
+  -webkit-appearance: none; appearance: none; border: 1px solid var(--line); background: var(--card); border-radius: var(--r-lg);
+  padding: 14px; text-align: left; display: flex; flex-direction: column; gap: 4px; min-height: 84px; box-shadow: var(--shadow);
+  transition: transform .12s ease-out, border-color .15s ease-out;
+}
+.quick-btn:active { transform: scale(.98); }
+.quick-btn b { font-size: 15px; font-weight: 800; letter-spacing: -.01em; }
+.quick-btn span { font-size: 12px; color: var(--quiet); }
+.weak-card { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.weak-card .k { font-size: 12px; color: var(--quiet); font-weight: 600; }
+.weak-card .v { font-size: 17px; font-weight: 800; letter-spacing: -.02em; }
+
+/* ---------- test / bank ---------- */
+.pad { padding: 12px 0 6px; }
+.config-block + .config-block { margin-top: 16px; }
+.config-label { font-size: 12.5px; font-weight: 700; color: var(--quiet); margin: 0 0 8px 2px; display: flex; justify-content: space-between; gap: 8px; }
+.chip-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+.preview-box { background: var(--fill); border-radius: var(--r-md); padding: 12px 14px; font-size: 13px; color: var(--quiet); }
+.preview-box b { color: var(--text); }
+.notice-box { background: var(--warn-soft); color: var(--warn); border-radius: var(--r-md); padding: 10px 12px; font-size: 12.5px; line-height: 1.5; }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+.switch { -webkit-appearance: none; appearance: none; border: 0; padding: 6px 4px; width: 64px; height: 44px; border-radius: 999px; background: var(--fill-strong); position: relative; transition: background .18s ease-out; flex: 0 0 auto; }
+.switch i { display: block; width: 32px; height: 32px; border-radius: 50%; background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.18); transition: transform .18s ease-out; }
+.switch[aria-checked="true"] { background: var(--accent); }
+.switch[aria-checked="true"] i { transform: translateX(20px); }
+.part-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.part-card { -webkit-appearance: none; appearance: none; text-align: left; border: 1px solid var(--line); background: var(--card); border-radius: var(--r-md); padding: 13px 14px; display: flex; flex-direction: column; gap: 3px; min-height: 86px; transition: transform .12s ease-out; }
+.part-card:active { transform: scale(.98); }
+.part-card b { font-size: 15px; font-weight: 800; }
+.part-card .meta { font-size: 12px; color: var(--quiet); }
+.part-card .top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+
+.qcard { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 0; position: relative; overflow: hidden; box-shadow: var(--shadow); }
+.qcard + .qcard { margin-top: 10px; }
+.qcard-main { -webkit-appearance: none; appearance: none; border: 0; background: transparent; width: 100%; text-align: left; padding: 14px 14px 13px; display: block; }
+.qcard-main:active { background: var(--fill); }
+.qcard .qtop { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding-right: 46px; }
+.qcard .qstem { margin-top: 9px; font-size: 14.5px; font-weight: 600; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.qcard .qfoot { margin-top: 9px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.qcard .bm { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: var(--faint); display: grid; place-items: center; transition: transform .12s ease-out, color .15s ease-out; }
+.qcard .bm.on { color: var(--accent); }
+.qcard .bm:active { transform: scale(.9); }
+.tagchip { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: 6px; background: var(--fill); color: var(--quiet); font-size: 11px; font-weight: 600; }
+.empty { text-align: center; padding: 28px 16px; color: var(--quiet); font-size: 13.5px; }
+.empty .btn { margin-top: 12px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.match-count { font-size: 12.5px; color: var(--quiet); padding: 0 2px 8px; }
+
+/* ---------- vocab ---------- */
+.vocab-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vocab-wrap { position: relative; min-width: 0; }
+.vocab-card {
+  -webkit-appearance: none; appearance: none; width: 100%; min-height: 166px; border: 1px solid var(--line); background: var(--card); border-radius: var(--r-md);
+  padding: 13px; text-align: left; display: flex; flex-direction: column; justify-content: flex-start; gap: 6px; box-shadow: var(--shadow);
+  transition: transform .12s ease-out, background .18s ease-out;
+}
+.vocab-card:active { transform: scale(.98); }
+.vocab-card.flipped { background: var(--accent-soft); border-color: transparent; animation: flipIn .22s ease-out; }
+@keyframes flipIn { from { transform: rotateY(70deg); opacity: .4; } to { transform: rotateY(0); opacity: 1; } }
+.vocab-word { font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
+.vocab-pos { font-size: 11.5px; color: var(--quiet); font-weight: 600; }
+.vocab-top { display: flex; flex-direction: column; gap: 3px; padding-right: 34px; }
+.vocab-front-hint { font-size: 11px; color: var(--faint); margin-top: auto; }
+.vocab-meaning { font-size: 16px; font-weight: 800; letter-spacing: -.01em; }
+.vocab-ex { font-size: 12px; line-height: 1.5; color: var(--text); }
+.vocab-ex-ko { font-size: 11.5px; line-height: 1.45; color: var(--quiet); }
+.vocab-bm { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: var(--faint); display: grid; place-items: center; z-index: 2; }
+.vocab-bm.on { color: var(--accent); }
+.vocab-bm:active { transform: scale(.9); }
+
+/* ---------- records ---------- */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stat-tile { background: var(--fill); border-radius: var(--r-md); padding: 12px 13px; }
+.stat-tile .k { font-size: 11.5px; color: var(--quiet); font-weight: 600; }
+.stat-tile .v { font-size: 20px; font-weight: 800; letter-spacing: -.02em; margin-top: 2px; }
+.stat-tile .s { font-size: 11.5px; color: var(--quiet); margin-top: 2px; }
+.bar-row { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: 13px; }
+.bar-row .lbl { width: 112px; flex: 0 0 auto; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-row .track { flex: 1; height: 8px; border-radius: 999px; background: var(--fill); overflow: hidden; min-width: 0; }
+.bar-row .track > i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.bar-row .val { width: 52px; flex: 0 0 auto; text-align: right; color: var(--quiet); font-size: 12px; }
+.trend-svg { width: 100%; height: auto; display: block; }
+.chart-note { font-size: 11.5px; color: var(--quiet); margin-top: 6px; }
+.subtype-row { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 12.5px; }
+.subtype-row .lbl { width: 132px; flex: 0 0 auto; color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.subtype-row .track { flex: 1; height: 6px; border-radius: 999px; background: var(--fill); overflow: hidden; min-width: 0; }
+.subtype-row .track > i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.subtype-row .val { width: 78px; text-align: right; color: var(--quiet); font-size: 11.5px; flex: 0 0 auto; }
+.trap-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; font-size: 13px; }
+.trap-row + .trap-row { border-top: 1px solid var(--line); }
+
+/* ---------- ranking ---------- */
+.tier-badge { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--fill); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.podium { display: grid; grid-template-columns: 1fr 1.12fr 1fr; gap: 8px; align-items: end; margin-top: 4px; }
+.pod { border-radius: var(--r-md); background: var(--fill); padding: 10px 8px; text-align: center; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pod.first { background: var(--accent-soft); min-height: 116px; justify-content: center; }
+.pod.second { min-height: 94px; justify-content: center; }
+.pod.third { min-height: 82px; justify-content: center; }
+.pod.me { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pod .rk { font-size: 18px; font-weight: 800; color: var(--quiet); line-height: 1; }
+.pod.first .rk { color: var(--accent-ink); }
+.pod .nm { font-size: 12.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pod .xp { font-size: 11.5px; color: var(--quiet); font-weight: 600; }
+.board-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 56px; padding: 7px 10px; border-radius: 12px; }
+.board-row + .board-row { margin-top: 2px; }
+.board-row.me { background: var(--accent-soft); }
+.board-row .rk { font-weight: 800; font-size: 14px; color: var(--quiet); text-align: center; }
+.board-row .nm { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.board-row .nm span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-row .meta { font-size: 11.5px; color: var(--quiet); }
+.board-row .rt { text-align: right; font-weight: 800; font-size: 14px; }
+.board-row .rt small { display: block; font-size: 11px; color: var(--quiet); font-weight: 600; }
+.battle-card { display: flex; flex-direction: column; gap: 10px; }
+.battle-card h3 { margin: 0; font-size: 16.5px; font-weight: 800; letter-spacing: -.02em; }
+.rival-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--quiet); background: var(--fill); border-radius: 10px; padding: 8px 10px; }
+.quest-row { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.quest-row .qt { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; }
+.quest-row .qp { font-size: 11.5px; color: var(--quiet); }
+.quest-done { color: var(--ok); font-weight: 800; font-size: 12px; }
+
+/* ---------- focus (quiz / mock / battle) ---------- */
+#focus { position: fixed; inset: 0; z-index: 70; background: var(--ground); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.focus-inner { max-width: 720px; margin: 0 auto; padding: 0 16px; min-height: 100%; display: flex; flex-direction: column; }
+.focus-bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top, 0px)) 0 8px; background: var(--ground); }
+.icon-btn { -webkit-appearance: none; appearance: none; border: 0; background: var(--fill); width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--text); flex: 0 0 auto; transition: transform .12s ease-out; }
+.icon-btn:active { transform: scale(.94); }
+.focus-title { flex: 1; min-width: 0; font-size: 14px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.focus-timer { font-size: 13px; font-weight: 700; color: var(--quiet); font-variant-numeric: tabular-nums; white-space: nowrap; flex: 0 0 auto; }
+.focus-timer.warn { color: var(--bad); }
+.progress-bar { height: 4px; border-radius: 999px; background: var(--fill); overflow: hidden; margin-bottom: 4px; }
+.progress-bar > i { display: block; width: 100%; height: 100%; background: var(--accent); border-radius: 999px; transform-origin: 0 50%; transition: transform .25s ease-out; }
+.focus-body { flex: 1; padding: 12px 0 22px; min-width: 0; }
+.focus-footer { position: sticky; bottom: 0; z-index: 5; padding: 10px 0 calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--ground); border-top: 1px solid var(--line); display: flex; gap: 10px; }
+.focus-footer .btn { flex: 1; }
+.q-meta { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 10px; }
+.q-stem { font-size: 18px; font-weight: 800; line-height: 1.45; letter-spacing: -.015em; margin: 4px 0 14px; text-wrap: balance; }
+.q-stem.small { font-size: 14px; font-weight: 600; color: var(--quiet); margin-bottom: 10px; }
+.photo { width: 100%; height: auto; border-radius: var(--r-md); display: block; background: var(--fill); margin-bottom: 14px; }
+.passage { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); padding: 14px 15px; font-size: 14.5px; line-height: 1.65; white-space: pre-wrap; margin-bottom: 12px; overflow-x: auto; }
+.passage .p-title { font-weight: 800; font-size: 14px; margin-bottom: 8px; letter-spacing: -.01em; }
+.passage .p-head { font-size: 12.5px; color: var(--quiet); border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 10px; display: grid; gap: 2px; }
+.blank { display: inline-block; min-width: 68px; border-bottom: 2px solid var(--accent); color: var(--accent-ink); font-weight: 800; text-align: center; line-height: 1.2; }
+.choice-list { display: grid; gap: 9px; }
+.choice {
+  -webkit-appearance: none; appearance: none; width: 100%; min-height: 56px; padding: 12px 14px; border-radius: 14px;
+  background: var(--card); border: 1.5px solid var(--line); display: flex; align-items: flex-start; gap: 12px; text-align: left;
+  font-size: 15px; line-height: 1.45; font-weight: 500;
+  transition: transform .12s ease-out, border-color .15s ease-out, background .15s ease-out;
+}
+.choice:not(:disabled):active { transform: scale(.99); }
+.choice .ck { flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; font-size: 13px; font-weight: 800; color: var(--quiet); }
+.choice .ctx { flex: 1; min-width: 0; padding-top: 2px; }
+.choice.selected { border-color: var(--accent); background: var(--accent-soft); }
+.choice.selected .ck { background: var(--accent); color: var(--on-accent); }
+.choice.correct { border-color: var(--ok); background: var(--ok-soft); }
+.choice.correct .ck { background: var(--ok); color: var(--card); }
+.choice.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.choice.wrong .ck { background: var(--bad); color: var(--card); }
+.choice.dim { color: var(--quiet); background: var(--card); border-color: var(--line); }
+.choice.dim .ck { background: var(--fill); color: var(--quiet); }
+.choice:disabled { cursor: default; }
+.choice .trap-mini { display: block; margin-top: 4px; font-size: 11.5px; color: var(--bad); font-weight: 600; }
+
+.audio-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px; margin-bottom: 14px; box-shadow: var(--shadow); }
+.audio-top { display: flex; align-items: center; gap: 12px; }
+.play-btn { -webkit-appearance: none; appearance: none; border: 0; width: 54px; height: 54px; border-radius: 50%; background: var(--key); color: var(--on-key); display: grid; place-items: center; flex: 0 0 auto; transition: transform .12s ease-out; }
+.play-btn:active { transform: scale(.94); }
+.play-btn.playing { background: var(--accent); color: var(--on-accent); }
+.audio-title { font-size: 14px; font-weight: 800; letter-spacing: -.01em; }
+.audio-sub { font-size: 11.5px; color: var(--quiet); line-height: 1.45; margin-top: 2px; }
+.audio-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.speed-seg { display: inline-flex; gap: 2px; background: var(--fill); border-radius: 999px; padding: 3px; }
+.speed-seg button { -webkit-appearance: none; appearance: none; border: 0; background: transparent; color: var(--quiet); min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 999px; font-size: 12.5px; font-weight: 700; }
+.speed-seg button.active { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+.text-btn { -webkit-appearance: none; appearance: none; border: 0; background: transparent; color: var(--accent-ink); font-weight: 700; font-size: 13px; min-height: 44px; padding: 0 8px; }
+.script-box { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.script-line { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.55; }
+.spk { flex: 0 0 30px; height: 22px; border-radius: 6px; background: var(--fill); color: var(--quiet); font-size: 10.5px; font-weight: 800; display: grid; place-items: center; margin-top: 1px; }
+.spk-W { background: var(--accent-soft); color: var(--accent-ink); }
+.spk-M { background: var(--ok-soft); color: var(--ok); }
+.spk-N { background: var(--fill); color: var(--quiet); }
+.script-text { flex: 1; min-width: 0; }
+.acc-tag { flex: 0 0 auto; font-size: 10px; font-weight: 800; color: var(--faint); border: 1px solid var(--line); border-radius: 5px; padding: 1px 4px; margin-top: 2px; }
+.audio-demo-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 700; color: var(--warn); background: var(--warn-soft); border-radius: 6px; padding: 2px 6px; }
+.audio-demo-badge.ok { color: var(--ok); background: var(--ok-soft); }
+
+.flag-btn { -webkit-appearance: none; appearance: none; border: 1px solid var(--line); background: transparent; border-radius: 999px; min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--quiet); }
+.flag-btn.on { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+
+.feedback { margin-top: 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 15px; box-shadow: var(--shadow); }
+.fb-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fb-answer { font-size: 16px; font-weight: 800; letter-spacing: -.01em; }
+.fb-reason { margin-top: 10px; font-size: 14.5px; line-height: 1.6; font-weight: 600; background: var(--fill); border-radius: var(--r-md); padding: 10px 12px; }
+details.more { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+details.more > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; font-weight: 800; color: var(--accent-ink); }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::after { content: "›"; font-size: 22px; line-height: 1; font-weight: 600; color: var(--quiet); transform: rotate(90deg); transition: transform .15s ease-out; }
+details.more[open] > summary::after { content: "›"; transform: rotate(-90deg); }
+.sum-hint { margin-left: auto; font-size: 11.5px; font-weight: 600; color: var(--quiet); text-align: right; }
+.exp-block { margin-top: 10px; }
+.exp-block h4 { margin: 0 0 6px; font-size: 12px; color: var(--quiet); font-weight: 800; letter-spacing: .01em; }
+.drow { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.5; padding: 5px 0; }
+.drow .ck { flex: 0 0 22px; width: 22px; height: 22px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; font-size: 11px; font-weight: 800; color: var(--quiet); }
+.drow .ck.right { background: var(--ok); color: var(--card); }
+.exp-text { font-size: 13.5px; line-height: 1.65; }
+.vocab-notes { display: flex; flex-wrap: wrap; gap: 6px; }
+.vocab-note { display: inline-flex; align-items: baseline; gap: 5px; padding: 5px 9px; border-radius: 9px; background: var(--fill); font-size: 12.5px; }
+.vocab-note b { font-weight: 800; }
+
+.summary-hero { text-align: center; padding: 20px 14px 16px; }
+.summary-hero .big { font-size: 44px; font-weight: 800; letter-spacing: -.04em; line-height: 1.05; }
+.summary-hero .big small { font-size: 18px; font-weight: 700; color: var(--quiet); margin-left: 2px; }
+.summary-hero .sub { margin-top: 6px; font-size: 13.5px; color: var(--quiet); }
+.result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+.result-tile { background: var(--fill); border-radius: var(--r-md); padding: 11px 8px; text-align: center; }
+.result-tile .k { font-size: 11px; color: var(--quiet); font-weight: 600; }
+.result-tile .v { font-size: 17px; font-weight: 800; margin-top: 2px; }
+.review-item { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); padding: 13px 14px; }
+.review-item + .review-item { margin-top: 10px; }
+.ri-stem { font-size: 14px; font-weight: 700; line-height: 1.5; margin: 6px 0 8px; }
+.ri-ans { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12.5px; font-weight: 700; }
+.ri-ans .bad { color: var(--bad); }
+.ri-ans .ok { color: var(--ok); }
+.ri-photo { width: 100%; height: auto; border-radius: var(--r-sm); margin-top: 8px; display: block; }
+
+/* battle */
+.battle-hud { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 12px 14px; margin-bottom: 12px; }
+.battle-side { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.battle-side.right { text-align: right; align-items: flex-end; }
+.battle-side .who { font-size: 11.5px; color: var(--quiet); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.battle-side .sc { font-size: 24px; font-weight: 800; letter-spacing: -.03em; }
+.battle-vs { font-size: 11px; font-weight: 800; color: var(--faint); }
+.battle-timer { height: 8px; border-radius: 999px; background: var(--fill); overflow: hidden; margin-bottom: 14px; }
+.battle-timer > i { display: block; width: 100%; height: 100%; background: var(--accent); border-radius: 999px; transform-origin: 0 50%; transition: transform .12s linear; }
+.battle-timer.low > i { background: var(--bad); }
+.word-big { text-align: center; padding: 8px 0 16px; }
+.word-big .w { font-size: 34px; font-weight: 800; letter-spacing: -.03em; }
+.word-big .p { font-size: 13px; color: var(--quiet); font-weight: 600; margin-top: 2px; }
+.vocab-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.vchoice { -webkit-appearance: none; appearance: none; border: 1.5px solid var(--line); background: var(--card); border-radius: 14px; min-height: 62px; padding: 10px 8px; font-size: 14.5px; font-weight: 700; line-height: 1.35; text-align: center; transition: transform .12s ease-out, border-color .15s ease-out, background .15s ease-out; }
+.vchoice:not(:disabled):active { transform: scale(.97); }
+.vchoice.correct { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+.vchoice.wrong { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); }
+.vchoice.dim { color: var(--quiet); border-color: var(--line); background: var(--card); }
+.feedback-line { text-align: center; min-height: 26px; font-size: 14px; font-weight: 800; margin-top: 12px; }
+.feedback-line.ok { color: var(--ok); }
+.feedback-line.bad { color: var(--bad); }
+.outcome { text-align: center; padding: 8px 0 2px; }
+.outcome .o { font-size: 40px; font-weight: 800; letter-spacing: -.03em; }
+.outcome .o.win { color: var(--accent); }
+.outcome .o.lose { color: var(--quiet); }
+.outcome .o.draw { color: var(--warn); }
+.compare-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 0; font-size: 13px; }
+.compare-row + .compare-row { border-top: 1px solid var(--line); }
+.compare-row .q { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mark { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 800; flex: 0 0 auto; }
+.mark.ok { background: var(--ok-soft); color: var(--ok); }
+.mark.bad { background: var(--bad-soft); color: var(--bad); }
+
+/* sheet & toast */
+.sheet-wrap { position: fixed; inset: 0; z-index: 100; display: flex; align-items: flex-end; justify-content: center; }
+.sheet-backdrop { position: absolute; inset: 0; background: rgba(8, 10, 14, .48); animation: fadeIn .18s ease-out; }
+.sheet { position: relative; width: 100%; max-width: 560px; background: var(--card); border-radius: 24px 24px 0 0; padding: 10px 20px calc(18px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -10px 44px rgba(0,0,0,.26); animation: sheetUp .22s cubic-bezier(.22,.8,.3,1); }
+.sheet-grab { width: 42px; height: 4px; border-radius: 2px; background: var(--fill-strong); margin: 0 auto 14px; }
+.sheet h2 { margin: 0 0 8px; font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
+.sheet p { margin: 0 0 16px; font-size: 13.5px; line-height: 1.65; color: var(--quiet); white-space: pre-line; }
+.sheet-actions { display: flex; gap: 10px; }
+.sheet-actions .btn { flex: 1; }
+@keyframes sheetUp { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 12px); z-index: 120; background: var(--key); color: var(--on-key); padding: 11px 16px; border-radius: 14px; font-size: 13.5px; font-weight: 700; max-width: calc(100vw - 40px); text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s ease-out, transform .2s ease-out; box-shadow: 0 8px 28px rgba(0,0,0,.22); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* prompt link */
+.prompt-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-decoration: none; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 15px 16px; min-height: 56px; color: var(--text); font-size: 14px; font-weight: 700; box-shadow: var(--shadow); transition: transform .12s ease-out; }
+.prompt-link:active { transform: scale(.98); }
+.prompt-link span.arrow { color: var(--accent); font-weight: 800; }
+.prompt-link small { display: block; font-weight: 500; color: var(--quiet); font-size: 12px; margin-top: 2px; }
+
+/* wide layout */
+@media (min-width: 900px) {
+  .topbar { max-width: 1040px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+  .tabbar { position: sticky; top: 0; max-width: 1040px; margin: 0 auto 4px; left: auto; right: auto; bottom: auto; border-top: 0; border-bottom: 1px solid var(--line); background: var(--ground); padding: 0 16px; }
+  .tabbtn { flex-direction: row; gap: 8px; min-height: 52px; font-size: 13px; }
+  .tabbtn .ic { width: 20px; height: 20px; }
+  .view-host { max-width: 1040px; padding: 8px 24px 48px; }
+  .quick-grid { grid-template-columns: repeat(3, 1fr); }
+  .part-grid { grid-template-columns: repeat(4, 1fr); }
+  .vocab-grid { grid-template-columns: repeat(4, 1fr); }
+  .two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .two-col .card + .card { margin-top: 0; }
+  .focus-inner { max-width: 760px; }
+  .hero { gap: 28px; }
+}
+@media (max-width: 359px) {
+  .vocab-choices { grid-template-columns: 1fr; }
+  .result-grid { grid-template-columns: 1fr 1fr; }
+  .bar-row .lbl { width: 88px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+}
+</style>
+</head>
+<body>
+<div id="shell">
+  <header class="topbar">
+    <div class="brand">토익 학습 <span class="proto">프로토타입</span></div>
+    <div class="top-stats" id="topStats"></div>
+  </header>
+  <nav class="tabbar" id="tabbar" aria-label="주요 탭"></nav>
+  <main id="view" class="view-host" aria-live="polite"></main>
+</div>
+<section id="focus" class="hidden" aria-label="풀이 화면"></section>
+<div id="sheet" class="sheet-wrap hidden" role="presentation"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="selector.js"></script>
+<script src="bank.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+   *  0. bootstrap
+   * ============================================================ */
+  const S = window.ToeicSelector;
+  const BANK = window.TOEIC_BANK || { meta: {}, items: [] };
+  const VOCAB = window.TOEIC_VOCAB || { words: [] };
+  const ITEMS = BANK.items || [];
+  const WORDS = VOCAB.words || [];
+
+  if (!S || !ITEMS.length) {
+    document.getElementById('view').innerHTML = '<div class="empty">문제은행 데이터를 불러오지 못했어요.</div>';
+    return;
+  }
+
+  const PART_INFO = {
+    1: { name: '사진묘사', kind: 'LC' }, 2: { name: '질문-응답', kind: 'LC' }, 3: { name: '대화', kind: 'LC' }, 4: { name: '담화', kind: 'LC' },
+    5: { name: '단문 빈칸', kind: 'RC' }, 6: { name: '장문 빈칸', kind: 'RC' }, 7: { name: '독해', kind: 'RC' }
+  };
+  const SUB_LABEL = {
+    'listening.photo.action': '사진묘사 · 동작', 'listening.photo.situation': '사진묘사 · 상황',
+    'listening.response.wh': '응답 · 의문사', 'listening.response.yesno': '응답 · 일반의문문', 'listening.response.suggestion': '응답 · 제안',
+    'listening.conversation.main': '대화 · 주제', 'listening.conversation.detail': '대화 · 세부사항', 'listening.conversation.inference': '대화 · 추론',
+    'listening.talk.purpose': '담화 · 목적', 'listening.talk.detail': '담화 · 세부사항', 'listening.talk.inference': '담화 · 추론',
+    'grammar.pos': '문법 · 품사', 'grammar.tense': '문법 · 시제', 'grammar.connector': '문법 · 접속사/전치사',
+    'grammar.voice_agreement': '문법 · 수일치/태', 'vocab.collocation': '어휘 · 동사+전치사',
+    'grammar.word_form': '문법 · 어형', 'reading.sentence_insertion': '독해 · 문장 삽입',
+    'reading.detail': '독해 · 세부사항', 'reading.inference': '독해 · 추론', 'reading.not': '독해 · NOT'
+  };
+  const TIERS = [
+    { id: 'bronze', name: '브론즈', min: 0, color: '#B07A4A' },
+    { id: 'silver', name: '실버', min: 500, color: '#7D8794' },
+    { id: 'gold', name: '골드', min: 1500, color: '#C2911B' },
+    { id: 'platinum', name: '플래티넘', min: 3000, color: '#3F86AE' },
+    { id: 'diamond', name: '다이아', min: 6000, color: '#5B6EE1' }
+  ];
+  const TABS = [
+    { id: 'home', label: '오늘', icon: 'home' },
+    { id: 'test', label: '테스트', icon: 'test' },
+    { id: 'review', label: '복습', icon: 'review' },
+    { id: 'records', label: '기록', icon: 'records' },
+    { id: 'rank', label: '순위', icon: 'rank' }
+  ];
+  const QUESTS = [
+    { id: 'q1', title: '오늘 문제 5개 풀기', target: 5, metric: 'questionsSolved', reward: 30, unit: '문제' },
+    { id: 'q2', title: '단어 스피드 대결 1회 참여', target: 1, metric: 'speedBattleDone', reward: 20, unit: '회' },
+    { id: 'q3', title: '미니 모의고사 1회 완료', target: 1, metric: 'mockDone', reward: 40, unit: '회' }
+  ];
+  const DEMO_RANKERS = [
+    { name: '만점까지한걸음', score: 965, weekXP: 1840, totalXP: 7420, winRate: 0.78, streak: 7, rating: 1480 },
+    { name: 'LC귀트림', score: 945, weekXP: 1620, totalXP: 6580, winRate: 0.74, streak: 5, rating: 1420 },
+    { name: '토익900가자', score: 925, weekXP: 1450, totalXP: 5210, winRate: 0.71, streak: 4, rating: 1365 },
+    { name: '지하철단어왕', score: 905, weekXP: 1180, totalXP: 4680, winRate: 0.68, streak: 6, rating: 1310 },
+    { name: '퇴근후한세트', score: 885, weekXP: 960, totalXP: 3940, winRate: 0.65, streak: 2, rating: 1270 },
+    { name: 'RC정복자', score: 865, weekXP: 820, totalXP: 3420, winRate: 0.63, streak: 3, rating: 1225 },
+    { name: '아침형토익러', score: 845, weekXP: 640, totalXP: 2810, winRate: 0.60, streak: 2, rating: 1180 },
+    { name: '오늘도출근', score: 820, weekXP: 510, totalXP: 2240, winRate: 0.58, streak: 1, rating: 1130 },
+    { name: '첫출근준비생', score: 790, weekXP: 380, totalXP: 1670, winRate: 0.55, streak: 0, rating: 1060 },
+    { name: '토익입문탈출', score: 755, weekXP: 220, totalXP: 980, winRate: 0.51, streak: 0, rating: 980 },
+    { name: '주말집중러', score: 710, weekXP: 120, totalXP: 520, winRate: 0.48, streak: 0, rating: 910 }
+  ];
+  const LS = {
+    profile: 'toeic_v1_profile', game: 'toeic_v1_game', daily: 'toeic_v1_daily',
+    bookmarks: 'toeic_v1_bookmarks', vocabBm: 'toeic_v1_vocab_bookmarks', vocabStats: 'toeic_v1_vocab_stats',
+    vocabWrong: 'toeic_v1_vocab_wrong', mockHistory: 'toeic_v1_mock_history'
+  };
+
+  /* ============================================================
+   *  1. utils
+   * ============================================================ */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function todayKey(d) { const x = d ? new Date(d) : new Date(); return x.getFullYear() + '-' + pad2(x.getMonth() + 1) + '-' + pad2(x.getDate()); }
+  function weekKey() {
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    const day = (d.getDay() + 6) % 7; // Monday = 0
+    d.setDate(d.getDate() - day);
+    return 'W' + todayKey(d);
+  }
+  function yesterdayKey() { const d = new Date(); d.setDate(d.getDate() - 1); return todayKey(d); }
+  function fmtSec(sec) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + pad2(sec % 60); }
+  function fmtNum(n) { return Number(n || 0).toLocaleString('ko-KR'); }
+  function fmtDate(ts) { const d = new Date(ts); return (d.getMonth() + 1) + '/' + d.getDate(); }
+  function fmtDateTime(ts) { const d = new Date(ts); return (d.getMonth() + 1) + '.' + d.getDate() + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+  function relDay(ts, now) {
+    const a = new Date(ts); a.setHours(0, 0, 0, 0);
+    const b = new Date(now || Date.now()); b.setHours(0, 0, 0, 0);
+    const diff = Math.round((a - b) / 86400000);
+    if (diff === 0) return '오늘';
+    if (diff === 1) return '내일';
+    if (diff === -1) return '어제';
+    if (diff > 1) return diff + '일 후';
+    return Math.abs(diff) + '일 지남';
+  }
+  function seededRng(seed) { let s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  function shuffle(arr, rng) { const a = arr.slice(); const r = rng || Math.random; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function lsGet(key, fallback) { try { const raw = localStorage.getItem(key); return raw == null ? fallback : JSON.parse(raw); } catch (e) { return fallback; } }
+  function lsSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignore quota */ } }
+  function lsRemove(key) { try { localStorage.removeItem(key); } catch (e) { /* ignore */ } }
+  // 진행률 막대는 width 대신 transform: scaleX 로 움직인다(레이아웃 리플로우 없음)
+  function barCss(pct) {
+    const v = Math.max(0, Math.min(1, (Number(pct) || 0) / 100));
+    return 'transform:scaleX(' + v.toFixed(4) + ')';
+  }
+  function prefersReducedMotion() {
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+  }
+
+  function subLabel(st) { return SUB_LABEL[st] || st; }
+  function solvedInfo(id) {
+    const h = profile.history[id];
+    if (!h) return { cls: 'none', label: '미풀이' };
+    return h.lastCorrect ? { cls: 'ok', label: '정답' } : { cls: 'bad', label: '오답' };
+  }
+  function partName(part) { const p = PART_INFO[part]; return p ? ('P' + part + ' ' + p.name) : ('P' + part); }
+  function partKind(part) { const p = PART_INFO[part]; return p ? p.kind : ''; }
+  function tierFor(xp) { let t = TIERS[0]; for (const x of TIERS) if ((xp || 0) >= x.min) t = x; return t; }
+  function stars(d) { d = Math.max(1, Math.min(5, Number(d) || 3)); return '<span class="stars" aria-label="난이도 ' + d + ' / 5">' + '★'.repeat(d) + '☆'.repeat(5 - d) + '</span>'; }
+  function pillFor(reason) {
+    const map = { '약점 집중': 'weak', '적정 난도': 'ok', '간격 복습': 'review', '기준 문항': 'anchor', '파트 지정': 'part', '모의고사 출제': 'mock', '직접 선택': 'direct', '1:1 대결': 'mock' };
+    return '<span class="pill reason-' + (map[reason] || 'direct') + '"><span class="pill-dot"></span>' + esc(reason) + '</span>';
+  }
+  function tierBadge(xp) {
+    const t = tierFor(xp);
+    return '<span class="tier-badge"><i class="tier-dot" style="background:' + t.color + '"></i>' + t.name + '</span>';
+  }
+  function svgRing(pct) {
+    const r = 52, c = 2 * Math.PI * r;
+    const off = c * (1 - Math.max(0, Math.min(1, pct)));
+    return '<svg viewBox="0 0 128 128" aria-hidden="true"><circle class="ring-track" cx="64" cy="64" r="' + r + '"></circle><circle class="ring-fill" cx="64" cy="64" r="' + r + '" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '"></circle></svg>';
+  }
+
+  /* icons (inline minimal line set) */
+  const ICON_PATHS = {
+    home: '<path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1h-4.5v-6h-6v6H4.5a1 1 0 0 1-1-1z"/>',
+    test: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+    review: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><path d="M9 12.5l2 2 4-4.5"/>',
+    records: '<path d="M4 20V11M10 20V5M16 20v-6M22 20H2"/>',
+    rank: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5H4v2a3 3 0 0 0 3 3M16 5h4v2a3 3 0 0 1-3 3M12 13v4M8 21h8M9 17h6v4H9z"/>',
+    bookmark: '<path d="M6.5 4h11v16.5L12 16.8 6.5 20.5z"/>',
+    bookmarkOn: '<path d="M6.5 4h11v16.5L12 16.8 6.5 20.5z" fill="currentColor"/>',
+    play: '<path d="M8 5.5 19 12 8 18.5z" fill="currentColor" stroke="none"/>',
+    pause: '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" stroke="none"/>',
+    flag: '<path d="M5 21V4M5 4.5h12l-2.5 4 2.5 4H5"/>',
+    left: '<path d="M15 5l-7 7 7 7"/>',
+    right: '<path d="M9 5l7 7-7 7"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    arrowUp: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    bolt: '<path d="M13 2.5 4.5 13.5H11L10 21.5l8.5-11H12z"/>',
+    flame: '<path d="M12 21c3.6 0 6-2.3 6-5.5 0-2.4-1.5-3.9-3-5.5-.7 1.2-1.6 1.9-2.4 2.1.4-2.6-.6-5.6-3.1-7.6.2 2.7-1 4.5-2.4 6.5-1 1.5-1.6 2.8-1.6 4.6C5.5 18.6 8.3 21 12 21z"/>'
+  };
+  function ic(name, size) {
+    const sz = size || 20;
+    return '<svg class="ic" width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICON_PATHS[name] || '') + '</svg>';
+  }
+
+  /* ============================================================
+   *  2. state
+   * ============================================================ */
+  function defaultGame() {
+    return { xp: 0, weekXP: 0, weekKey: weekKey(), wins: 0, losses: 0, draws: 0, winStreak: 0, bestWinStreak: 0, battleGames: 0, rating: 1000, dailyStreak: 0, bestDailyStreak: 0, lastActiveDate: null };
+  }
+  function defaultDaily() { return { date: todayKey(), questionsSolved: 0, mockDone: 0, battleDone: 0, speedBattleDone: 0, claimed: {} }; }
+
+  let profile = S.ensureProfile(lsGet(LS.profile, null) || S.createProfile({ now: Date.now() }));
+  let game = Object.assign(defaultGame(), lsGet(LS.game, {}));
+  if (!game.weekKey || game.weekKey !== weekKey()) { game.weekKey = weekKey(); game.weekXP = 0; }
+  let daily = Object.assign(defaultDaily(), lsGet(LS.daily, {}));
+  if (daily.date !== todayKey()) daily = defaultDaily();
+  let bookmarks = new Set(lsGet(LS.bookmarks, []));
+  let vocabBookmarks = new Set(lsGet(LS.vocabBm, []));
+  let vocabStats = lsGet(LS.vocabStats, {});
+  let vocabWrong = new Set(lsGet(LS.vocabWrong, []));
+  let mockHistory = lsGet(LS.mockHistory, []);
+  if (!Array.isArray(mockHistory)) mockHistory = [];
+
+  const ui = {
+    tab: (function () { const t = sessionStorage.getItem('toeic_v1_tab'); return TABS.some(x => x.id === t) ? t : 'home'; })(),
+    testSub: 'mock', reviewSub: 'wrong', rankSub: 'battle', skillMetric: 'score',
+    bankPart: 'all', bankDiff: 'all', bankQuery: '', bankBookmarkOnly: false,
+    vocabQuery: '', vocabBookmarkOnly: false,
+    mock: { count: 10, parts: [1, 2, 3, 4, 5, 6, 7], band: 'auto', timer: true, reveal: 'batch' },
+    flipped: {}
+  };
+  if (!sessionStorage.getItem('toeic_v1_tab')) sessionStorage.setItem('toeic_v1_tab', ui.tab);
+
+  let session = null;      // quiz / mock session
+  let battle = null;       // vocab speed / mini 1:1 battle
+  let sheetAction = null;
+  let toastTimer = null;
+  let tickHandle = null;
+  let battleTickHandle = null;
+  let audioState = { playing: false, speed: 1.0, scriptOpen: false, itemId: null };
+
+  function saveProfile() { lsSet(LS.profile, profile); }
+  function saveGame() { lsSet(LS.game, game); }
+  function saveDaily() { lsSet(LS.daily, daily); }
+  function saveBookmarks() { lsSet(LS.bookmarks, Array.from(bookmarks)); }
+  function saveVocabBookmarks() { lsSet(LS.vocabBm, Array.from(vocabBookmarks)); }
+  function saveVocabStats() { lsSet(LS.vocabStats, vocabStats); }
+  function saveVocabWrong() { lsSet(LS.vocabWrong, Array.from(vocabWrong)); }
+  function saveMockHistory() { lsSet(LS.mockHistory, mockHistory.slice(0, 8)); }
+
+  /* ============================================================
+   *  3. toast / sheet / game helpers
+   * ============================================================ */
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2400);
+  }
+  function openSheet(opts) {
+    sheetAction = opts.onConfirm || null;
+    const el = document.getElementById('sheet');
+    el.innerHTML = '<div class="sheet-backdrop" data-act="sheet-cancel"></div>' +
+      '<div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(opts.title) + '">' +
+      '<div class="sheet-grab"></div><h2>' + esc(opts.title) + '</h2>' +
+      '<p>' + (opts.body || '') + '</p>' +
+      '<div class="sheet-actions"><button class="btn" data-act="sheet-cancel">' + esc(opts.cancelLabel || '취소') + '</button>' +
+      '<button class="btn ' + (opts.danger ? 'btn-danger' : 'btn-primary') + '" data-act="sheet-confirm">' + esc(opts.confirmLabel || '확인') + '</button></div></div>';
+    el.classList.remove('hidden');
+  }
+  function closeSheet() { document.getElementById('sheet').classList.add('hidden'); document.getElementById('sheet').innerHTML = ''; sheetAction = null; }
+
+  function markDailyActive() {
+    const today = todayKey();
+    if (game.lastActiveDate === today) return;
+    if (game.lastActiveDate === yesterdayKey()) game.dailyStreak = (game.dailyStreak || 0) + 1;
+    else game.dailyStreak = 1;
+    game.lastActiveDate = today;
+    game.bestDailyStreak = Math.max(game.bestDailyStreak || 0, game.dailyStreak);
+    saveGame();
+  }
+
+  function addXP(amount, reason) {
+    amount = Math.round(Number(amount) || 0);
+    if (!amount) return 0;
+    const before = tierFor(game.xp).id;
+    game.xp = Math.max(0, (game.xp || 0) + amount);
+    game.weekXP = Math.max(0, (game.weekXP || 0) + amount);
+    const after = tierFor(game.xp).id;
+    saveGame();
+    updateTopbar();
+    if (before !== after) toast('티어 상승! ' + tierFor(game.xp).name + ' 달성');
+    void reason;
+    return amount;
+  }
+
+  function checkQuests() {
+    let changed = false;
+    QUESTS.forEach(function (q) {
+      if (daily.claimed[q.id]) return;
+      if ((daily[q.metric] || 0) >= q.target) {
+        daily.claimed[q.id] = true;
+        changed = true;
+        saveDaily();
+        addXP(q.reward, q.title);
+        toast('일일 퀘스트 달성 · +' + q.reward + ' XP');
+      }
+    });
+    if (changed) saveDaily();
+  }
+
+  function recordAttempt(item, isCorrect, timeSec, chosenKey, flagged) {
+    profile = S.updateProfile(profile, item, isCorrect, timeSec, { now: Date.now(), chosenKey: chosenKey || null, flagged: !!flagged });
+    saveProfile();
+    markDailyActive();
+    daily.questionsSolved = (daily.questionsSolved || 0) + 1;
+    saveDaily();
+    const xp = addXP(isCorrect ? 10 : 2, isCorrect ? '정답' : '참여');
+    checkQuests();
+    return xp;
+  }
+
+  /* ============================================================
+   *  4. shell, tabs, topbar
+   * ============================================================ */
+  function updateTopbar() {
+    const el = document.getElementById('topStats');
+    if (!el) return;
+    const t = tierFor(game.xp);
+    el.innerHTML = '<span class="chip static"><i class="tier-dot" style="background:' + t.color + '"></i>' + t.name + '</span>' +
+      '<span class="chip static">' + fmtNum(game.xp) + ' XP</span>';
+  }
+  function renderTabbar() {
+    const el = document.getElementById('tabbar');
+    el.innerHTML = TABS.map(function (t) {
+      const on = ui.tab === t.id;
+      return '<button class="tabbtn' + (on ? ' active' : '') + '" data-act="tab" data-id="' + t.id + '" aria-current="' + (on ? 'page' : 'false') + '">' + ic(t.icon) + '<span>' + t.label + '</span><i class="tabdot"></i></button>';
+    }).join('');
+  }
+  function setTab(tab) {
+    if (!TABS.some(t => t.id === tab)) tab = 'home';
+    ui.tab = tab;
+    sessionStorage.setItem('toeic_v1_tab', tab);
+    renderTabbar();
+    renderView();
+    window.scrollTo(0, 0);
+  }
+  function renderView() {
+    const host = document.getElementById('view');
+    let html = '';
+    if (ui.tab === 'home') html = renderHome();
+    else if (ui.tab === 'test') html = renderTest();
+    else if (ui.tab === 'review') html = renderReview();
+    else if (ui.tab === 'records') html = renderRecords();
+    else html = renderRanking();
+    host.innerHTML = html;
+    host.classList.remove('view-enter');
+    void host.offsetWidth;
+    host.classList.add('view-enter');
+    updateTopbar();
+  }
+
+  /* ============================================================
+   *  5. HOME (오늘)
+   * ============================================================ */
+  function leaderboardRows(kind) {
+    const est = S.estimateScore(profile);
+    const battles = (game.wins || 0) + (game.losses || 0) + (game.draws || 0);
+    const me = {
+      name: '나', me: true, score: est.total.score, weekXP: game.weekXP || 0, totalXP: game.xp || 0,
+      winRate: battles ? (game.wins || 0) / battles : null, streak: game.winStreak || 0, rating: game.rating || 1000,
+      tier: tierFor(game.xp)
+    };
+    const rows = DEMO_RANKERS.map(function (r) { return Object.assign({}, r, { tier: tierFor(r.totalXP) }); });
+    rows.push(me);
+    rows.sort(function (a, b) {
+      let d = 0;
+      if (kind === 'score') d = b.score - a.score;
+      else if (kind === 'week') d = b.weekXP - a.weekXP;
+      else d = b.rating - a.rating;
+      if (d !== 0) return d;
+      return a.me ? -1 : 1;
+    });
+    rows.forEach(function (r, i) { r.rank = i + 1; });
+    return rows;
+  }
+
+  function renderHome() {
+    const est = S.estimateScore(profile);
+    const weak = S.getWeakTags(profile, ITEMS, 1);
+    const tagRows = S.getTagRanking(profile, ITEMS);
+    const sampled = tagRows.filter(function (t) { return t.attempts > 0; }).sort(function (a, b) { return a.M - b.M; });
+    const dueCount = S.reviewDueSorted(profile, Date.now()).length;
+    const totalQ = profile.stats.totalSolved || 0;
+    const acc = totalQ ? Math.round((profile.stats.totalCorrect || 0) / totalQ * 100) : 0;
+    const goal = Math.min(daily.questionsSolved || 0, 10);
+    const effPct = Math.min(1, (est.total.effN || 0) / 40);
+    const ringPct = est.total.score / 990;
+    const rangeLabel = est.total.bandOnly ? (est.total.low + '~' + est.total.high) : String(est.total.score);
+    const lcText = est.lc.bandOnly ? (est.lc.low + '~' + est.lc.high) : String(est.lc.score);
+    const rcText = est.rc.bandOnly ? (est.rc.low + '~' + est.rc.high) : String(est.rc.score);
+
+    let weakHtml;
+    if (weak.length) {
+      const w = weak[0];
+      weakHtml = '<div class="weak-card"><div class="grow"><div class="k">가장 점수를 많이 올릴 유형</div>' +
+        '<div class="v">' + esc(subLabel(w.subType)) + '</div>' +
+        '<div class="small muted">고치면 약 <b>+' + Math.round(w.gain) + '점</b> · 기대 정답률 ' + Math.round(w.expectedAcc * 100) + '% 대비 ' + Math.round(w.displayAccuracy * 100) + '%</div></div>' +
+        '<button class="btn btn-sm" data-act="start-weak-tag" data-id="' + esc(w.subType) + '">5문제 풀기</button></div>';
+    } else if (sampled.length) {
+      const w = sampled[0];
+      weakHtml = '<div class="weak-card"><div class="grow"><div class="k">표본이 쌓이는 중</div>' +
+        '<div class="v">' + esc(subLabel(w.subType)) + ' <span class="state-tag none">표본 ' + w.attempts + '/8</span></div>' +
+        '<div class="small muted">표본 8개부터 약점을 확정해요. 지금은 기대 정답률보다 낮은 유형을 참고로 보여드려요(기대 ' + Math.round(w.expectedAcc * 100) + '% · 지금 ' + Math.round(w.displayAccuracy * 100) + '%).</div></div>' +
+        '<button class="btn btn-sm" data-act="start-weak-tag" data-id="' + esc(w.subType) + '">5문제 풀기</button></div>';
+    } else {
+      weakHtml = '<div class="weak-card"><div class="grow"><div class="k">표본이 쌓이는 중</div><div class="v">아직 판단하기 일러요</div>' +
+        '<div class="small muted">미니테스트를 풀면 유효 표본이 쌓이고, 가장 점수를 많이 올릴 약점 유형이 여기에 나타나요.</div></div></div>';
+    }
+
+    return '' +
+      '<h1 class="title">오늘도 10분, 한 세트</h1>' +
+      '<p class="page-sub">예상 점수(비공식)와 약점 유형까지, 하루 한 화면에 정리해요.</p>' +
+      '<section class="card">' +
+        '<div class="hero">' +
+          '<div class="ring-wrap">' + svgRing(ringPct) +
+            '<div class="ring-center"><span class="ring-label">예상 점수(비공식)</span><span class="ring-value">' + rangeLabel + '</span><span class="ring-unit">' + (est.total.bandOnly ? '점 범위' : '점 · 90% ' + est.total.low + '~' + est.total.high) + '</span></div>' +
+          '</div>' +
+          '<div class="hero-info">' +
+            '<div class="kpi"><span class="muted">LC</span><b>' + lcText + '점</b></div>' +
+            '<div class="kpi"><span class="muted">RC</span><b>' + rcText + '점</b></div>' +
+            '<div class="kpi"><span class="muted">푼 문항</span><b>' + totalQ + '개 · ' + acc + '%</b></div>' +
+            '<div class="kpi"><span class="muted">하루 목표</span><b>' + goal + ' / 10</b></div>' +
+            '<div class="progress" style="margin-top:8px"><i style="' + barCss(goal / 10 * 100) + '"></i></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="divider"></div>' +
+        '<div class="row between"><span class="small muted">많이 풀수록 정확해져요</span><span class="small muted">유효 표본 ' + (est.total.effN || 0).toFixed(1) + ' / 40</span></div>' +
+        '<div class="progress" style="margin-top:6px"><i style="' + barCss(effPct * 100) + '"></i></div>' +
+        '<div class="row wrap" style="margin-top:12px; gap:8px">' +
+          '<span class="pill reason-ok"><span class="pill-dot"></span>' + ic('flame', 14) + ' 연속 학습 ' + (game.dailyStreak || 0) + '일</span>' +
+          tierBadge(game.xp) +
+          '<span class="small muted">최고 ' + (game.bestDailyStreak || 0) + '일</span>' +
+        '</div>' +
+      '</section>' +
+
+      '<div style="margin-top:12px">' +
+        '<button class="btn btn-accent btn-big" data-act="start-mini">' + ic('bolt', 20) + ' 미니테스트 시작 <span style="font-weight:600;font-size:13px;opacity:.9">· LC 5 + RC 5</span></button>' +
+      '</div>' +
+      '<div class="quick-grid">' +
+        '<button class="quick-btn" data-act="start-weak"><b>약점 집중 5문제</b><span>가장 점수를 올릴 유형 우선</span></button>' +
+        '<button class="quick-btn" data-act="start-review"><b>오답 복습' + (dueCount ? ' · ' + dueCount : '') + '</b><span>1·3·7·14·30일 간격 복습</span></button>' +
+      '</div>' +
+
+      '<div class="section-head"><h2>약점 Top 1</h2><span class="sub">고치면 오르는 점수 순</span></div>' +
+      '<section class="card">' + weakHtml + '</section>' +
+
+      '<div class="section-head"><h2>오늘의 대결</h2><span class="sub">프로토타입 AI 라이벌 데모</span></div>' +
+      '<section class="card">' +
+        '<div class="weak-card"><div class="grow"><div class="k">단어 스피드 · 미니 퀴즈 1:1</div><div class="v">60초 단어 대결로 실력을 겨뤄보세요</div>' +
+        '<div class="small muted">Elo 레이팅 ' + (game.rating || 1000) + ' · 승률 ' + (function () { const b = (game.wins || 0) + (game.losses || 0) + (game.draws || 0); return b ? Math.round((game.wins || 0) / b * 100) + '%' : '—'; })() + '</div></div>' +
+        '<button class="btn btn-sm" data-act="go-battle">대결 보기</button></div>' +
+      '</section>' +
+
+      '<p class="tiny faint" style="margin:18px 2px 0">프로토타입 · 샘플 문제은행 21문항 · 예상 점수는 공식 성적이 아닌 참고용입니다.</p>';
+  }
+
+  /* ============================================================
+   *  6. TEST tab — mock builder / part practice / bank browser
+   * ============================================================ */
+  function mockScopeOf(parts) {
+    const s = parts.slice().sort().join(',');
+    if (s === '1,2,3,4,5,6,7') return 'all';
+    if (s === '1,2,3,4') return 'lc';
+    if (s === '5,6,7') return 'rc';
+    return 'custom';
+  }
+  function mockPreview() {
+    return S.buildMockTest(ITEMS, profile, { count: ui.mock.count, parts: ui.mock.parts, band: ui.mock.band }, seededRng(42));
+  }
+  function renderTest() {
+    const sub = ui.testSub;
+    return '' +
+      '<h1 class="title">테스트</h1>' +
+      '<p class="page-sub">조건을 골라 미니 모의고사를 만들거나, 파트별로 연습해 보세요.</p>' +
+      '<div class="seg" role="tablist" aria-label="테스트 하위 메뉴">' +
+        '<button class="' + (sub === 'mock' ? 'active' : '') + '" data-act="test-sub" data-id="mock">모의고사</button>' +
+        '<button class="' + (sub === 'practice' ? 'active' : '') + '" data-act="test-sub" data-id="practice">파트 연습</button>' +
+        '<button class="' + (sub === 'bank' ? 'active' : '') + '" data-act="test-sub" data-id="bank">문제은행</button>' +
+      '</div>' +
+      '<div class="pad">' + (sub === 'mock' ? renderMockBuilder() : sub === 'practice' ? renderPractice() : renderBankBrowser()) + '</div>';
+  }
+
+  function renderMockBuilder() {
+    const cfg = ui.mock;
+    const scope = mockScopeOf(cfg.parts);
+    const prev = mockPreview();
+    const meta = prev.meta;
+    const countOpts = [5, 10, 15, 20];
+    const bandOpts = [['auto', '자동 맞춤'], ['intro', '입문 500~600'], ['mid', '중급 650~750'], ['high', '고급 800~950+']];
+
+    let historyHtml = '';
+    if (mockHistory.length) {
+      historyHtml = '<div class="section-head"><h2>최근 모의고사</h2><span class="sub">최근 ' + mockHistory.length + '회</span></div><section class="card plain">' +
+        mockHistory.slice(0, 5).map(function (h) {
+          return '<div class="row between" style="min-height:40px"><span class="small"><b>' + fmtDateTime(h.at) + '</b> · ' + h.count + '문항 · ' + h.parts.map(function (p) { return 'P' + p; }).join(' ') + '</span><span class="small muted">정답률 <b style="color:var(--text)">' + h.accuracy + '%</b> · ' + fmtSec(h.timeSpent) + ' / ' + fmtSec(h.targetSec) + '</span></div>';
+        }).join('') + '</section>';
+    }
+
+    return '' +
+      '<section class="card">' +
+        '<h2 style="margin:0 0 2px;font-size:17px;letter-spacing:-.02em">사용자 설정 미니 모의고사</h2>' +
+        '<p class="small muted" style="margin:0 0 4px">문제은행에서 조건을 골라 바로 출제합니다. 조건에 맞는 문항이 적으면 자동으로 조정돼요.</p>' +
+
+        '<div class="config-block" style="margin-top:16px">' +
+          '<div class="config-label"><span>문항 수</span><span class="faint">5 · 10 · 15 · 20</span></div>' +
+          '<div class="chip-wrap">' + countOpts.map(function (n) {
+            return '<button class="chip sm' + (cfg.count === n ? ' active' : '') + '" data-act="mock-count" data-id="' + n + '">' + n + '문항</button>';
+          }).join('') + '</div>' +
+        '</div>' +
+
+        '<div class="config-block">' +
+          '<div class="config-label"><span>범위 · 파트</span><span class="faint">' + cfg.parts.length + '개 파트 선택</span></div>' +
+          '<div class="chip-wrap" style="margin-bottom:8px">' +
+            '<button class="chip sm' + (scope === 'all' ? ' active' : '') + '" data-act="mock-scope" data-id="all">전체 LC+RC</button>' +
+            '<button class="chip sm' + (scope === 'lc' ? ' active' : '') + '" data-act="mock-scope" data-id="lc">LC P1~P4</button>' +
+            '<button class="chip sm' + (scope === 'rc' ? ' active' : '') + '" data-act="mock-scope" data-id="rc">RC P5~P7</button>' +
+          '</div>' +
+          '<div class="part-chip-grid">' + [1, 2, 3, 4, 5, 6, 7].map(function (p) {
+            const on = cfg.parts.indexOf(p) >= 0;
+            return '<button class="chip sm' + (on ? ' active' : '') + '" data-act="mock-part" data-id="' + p + '" aria-pressed="' + on + '">P' + p + '</button>';
+          }).join('') + '</div>' +
+        '</div>' +
+
+        '<div class="config-block">' +
+          '<div class="config-label"><span>난이도 · 목표 점수대</span></div>' +
+          '<div class="chip-wrap">' + bandOpts.map(function (b) {
+            return '<button class="chip sm' + (cfg.band === b[0] ? ' active' : '') + '" data-act="mock-band" data-id="' + b[0] + '">' + b[1] + '</button>';
+          }).join('') + '</div>' +
+        '</div>' +
+
+        '<div class="config-block">' +
+          '<div class="switch-row">' +
+            '<div><div style="font-weight:700;font-size:14px">실전 제한시간</div><div class="small muted">문항별 권장 시간(timeTargetSec)을 합산해 카운트다운해요.</div></div>' +
+            '<button class="switch" role="switch" aria-checked="' + (cfg.timer ? 'true' : 'false') + '" aria-label="실전 제한시간" data-act="mock-timer"><i></i></button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="config-block">' +
+          '<div class="config-label"><span>채점 · 해설</span></div>' +
+          '<div class="seg">' +
+            '<button class="' + (cfg.reveal === 'batch' ? 'active' : '') + '" data-act="mock-reveal" data-id="batch">풀고 나서 한꺼번에 채점</button>' +
+            '<button class="' + (cfg.reveal === 'immediate' ? 'active' : '') + '" data-act="mock-reveal" data-id="immediate">즉시 해설</button>' +
+          '</div>' +
+        '</div>' +
+      '</section>' +
+
+      '<section class="card" style="margin-top:12px">' +
+        '<div class="preview-box">' +
+          '조건에 맞는 문항 <b>' + meta.count + '개</b> · 실제 출제 <b>' + meta.count + '문항</b><br>' +
+          '예상 소요 · 제한시간 <b>' + fmtSec(meta.timeLimitSec) + '</b>' + (cfg.timer ? ' (ON)' : ' (OFF)') +
+        '</div>' +
+        (meta.notices && meta.notices.length ? '<div class="notice-box" style="margin-top:10px">' + meta.notices.map(esc).join('<br>') + '</div>' : '') +
+        '<p class="tiny faint" style="margin:10px 2px 0">현재 샘플 문제은행은 21문항이라, 선택한 조건의 문항이 부족하면 자동으로 줄여 출제해요.</p>' +
+        '<button class="btn btn-accent btn-big" style="margin-top:12px" data-act="mock-start"' + (meta.count === 0 ? ' disabled' : '') + '>모의고사 시작</button>' +
+      '</section>' +
+      historyHtml +
+
+      '<div class="section-head"><h2>하프 · 풀 테스트</h2><span class="sub">정식 앱 예정</span></div>' +
+      '<section class="card plain">' +
+        '<div class="row between"><div><b>하프 테스트</b><div class="small muted">LC 50 + RC 50 · 약 60분 · 예상 점수 범위</div></div><span class="state-tag none">준비 중</span></div>' +
+        '<div class="divider"></div>' +
+        '<div class="row between"><div><b>풀 테스트</b><div class="small muted">200문항 실전 순서·시간 · 약 120분 · 예상 성적표</div></div><span class="state-tag none">준비 중</span></div>' +
+        '<p class="tiny faint" style="margin:10px 0 0">정식 앱(Phase 3~4)에서 실전 모드로 제공돼요. 프로토타입에서는 위 사용자 설정 모의고사로 같은 흐름을 체험할 수 있어요.</p>' +
+      '</section>';
+  }
+
+  function renderPractice() {
+    const cards = [1, 2, 3, 4, 5, 6, 7].map(function (p) {
+      const list = ITEMS.filter(function (it) { return it.part === p; });
+      const seen = list.filter(function (it) { return profile.history[it.id]; }).length;
+      const right = list.filter(function (it) { return profile.history[it.id] && profile.history[it.id].lastCorrect; }).length;
+      return '<button class="part-card" data-act="start-part" data-id="' + p + '">' +
+        '<div class="top"><span class="part-badge">P' + p + ' · ' + partKind(p) + '</span></div>' +
+        '<b>' + PART_INFO[p].name + '</b>' +
+        '<span class="meta">샘플 ' + list.length + '문항 · 푼 문항 ' + seen + (seen ? ' · 정답 ' + right : '') + '</span>' +
+        '<span class="small muted" style="margin-top:4px;color:var(--accent-ink);font-weight:700">연습 시작 →</span></button>';
+    }).join('');
+    const tagRows = S.getTagRanking(profile, ITEMS).filter(function (t) { return t.attempts > 0; }).sort(function (a, b) { return a.M - b.M; }).slice(0, 3);
+    return '' +
+      '<section class="card plain">' +
+        '<div class="row between"><div><b>파트 연습</b><div class="small muted">고른 파트의 문항을 풀고 바로 해설을 확인해요.</div></div></div>' +
+      '</section>' +
+      '<div class="part-grid" style="margin-top:12px">' + cards + '</div>' +
+      '<div class="section-head"><h2>같은 유형 다시 풀기</h2><span class="sub">유형별 숙련도 기준</span></div>' +
+      '<section class="card plain">' +
+        (tagRows.length ? tagRows.map(function (t) {
+          const verdict = t.verdict === 'weak' ? '<span class="state-tag bad">약점</span>' : t.verdict === 'strong' ? '<span class="state-tag ok">강점</span>' : '<span class="state-tag none">' + esc(t.label) + '</span>';
+          return '<div class="row between" style="min-height:48px"><div class="grow"><b class="small">' + esc(subLabel(t.subType)) + '</b> ' + verdict + '<div class="tiny muted">표시 정답률 ' + Math.round(t.displayAccuracy * 100) + '% · 표본 ' + t.attempts + ' · M ' + t.M.toFixed(2) + '</div></div>' +
+            '<button class="btn btn-sm" data-act="start-weak-tag" data-id="' + esc(t.subType) + '">다시 풀기</button></div>';
+        }).join('') : '<div class="empty">문제를 풀면 유형별 숙련도가 여기에 쌓여요.</div>') +
+      '</section>';
+  }
+
+  function filteredBankItems() {
+    const q = (ui.bankQuery || '').trim().toLowerCase();
+    return ITEMS.filter(function (it) {
+      if (ui.bankPart !== 'all' && it.part !== Number(ui.bankPart)) return false;
+      if (ui.bankDiff !== 'all' && it.difficulty !== Number(ui.bankDiff)) return false;
+      if (ui.bankBookmarkOnly && !bookmarks.has(it.id)) return false;
+      if (q) {
+        const hay = [it.id, it.subType, subLabel(it.subType), it.stem, (it.tags || []).join(' '), (it.choices || []).map(function (c) { return c.text; }).join(' '), it.passage && it.passage.title ? it.passage.title : ''].join(' ').toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+  }
+  function bankCardHtml(it) {
+    const st = solvedInfo(it);
+    const bm = bookmarks.has(it.id);
+    const stem = it.part === 1 ? '사진 묘사 · ' + (it.imageAlt || '사진을 보고 가장 잘 묘사한 문장 고르기') : it.stem;
+    const pTitle = it.passage && it.passage.title ? '<span class="tagchip">' + esc(it.passage.title) + '</span>' : '';
+    return '<article class="qcard">' +
+      '<button class="qcard-main" data-act="solve-item" data-id="' + esc(it.id) + '">' +
+        '<div class="qtop"><span class="part-badge">P' + it.part + ' · ' + partKind(it.part) + '</span>' + stars(it.difficulty) + '<span class="small muted">' + esc(subLabel(it.subType)) + '</span>' +
+        '<span class="state-tag ' + st.cls + '">' + st.label + '</span></div>' +
+        '<div class="qstem">' + esc(stem) + '</div>' +
+        '<div class="qfoot">' + pTitle + (it.tags || []).slice(0, 3).map(function (t) { return '<span class="tagchip">#' + esc(t) + '</span>'; }).join('') + '</div>' +
+      '</button>' +
+      '<button class="bm' + (bm ? ' on' : '') + '" data-act="toggle-bookmark" data-id="' + esc(it.id) + '" aria-label="북마크" aria-pressed="' + bm + '">' + ic(bm ? 'bookmarkOn' : 'bookmark', 20) + '</button>' +
+    '</article>';
+  }
+  function bankListHtml() {
+    const list = filteredBankItems();
+    if (!list.length) return '<div class="empty">조건에 맞는 문항이 없어요.<br>검색어나 필터를 바꿔 보세요.<div><button class="btn btn-sm" data-act="bank-reset">필터 초기화</button></div></div>';
+    return list.map(bankCardHtml).join('');
+  }
+  function renderBankBrowser() {
+    const solved = ITEMS.filter(function (it) { return profile.history[it.id]; }).length;
+    const parts = [['all', '전체']].concat([1, 2, 3, 4, 5, 6, 7].map(function (p) { return [String(p), 'P' + p]; }));
+    const diffs = [['all', '전체 난도'], ['1', 'Lv.1'], ['2', 'Lv.2'], ['3', 'Lv.3'], ['4', 'Lv.4'], ['5', 'Lv.5']];
+    return '' +
+      '<section class="card plain">' +
+        '<div class="row between" style="margin-bottom:10px"><div><b>문제은행</b><div class="small muted">21문항 · 푼 문항 ' + solved + ' · 북마크 ' + bookmarks.size + '</div></div>' +
+        '<button class="chip sm' + (ui.bankBookmarkOnly ? ' active' : '') + '" data-act="bank-bm-only" aria-pressed="' + ui.bankBookmarkOnly + '">' + ic('bookmark', 15) + ' 북마크만</button></div>' +
+        '<input class="field" type="search" inputmode="search" placeholder="검색: 단어·유형·태그 (예: although, 문장 삽입)" value="' + esc(ui.bankQuery) + '" data-field="bank-search" aria-label="문제은행 검색">' +
+        '<div class="hscroll" style="margin-top:10px">' + parts.map(function (p) {
+          return '<button class="chip sm' + (ui.bankPart === p[0] ? ' active' : '') + '" data-act="bank-part" data-id="' + p[0] + '">' + p[1] + '</button>';
+        }).join('') + '</div>' +
+        '<div class="hscroll" style="margin-top:-2px">' + diffs.map(function (d) {
+          return '<button class="chip sm' + (ui.bankDiff === d[0] ? ' active' : '') + '" data-act="bank-diff" data-id="' + d[0] + '">' + d[1] + '</button>';
+        }).join('') + '</div>' +
+      '</section>' +
+      '<div id="bank-list" style="margin-top:12px">' + bankListHtml() + '</div>';
+  }
+
+  /* ============================================================
+   *  7. REVIEW tab — wrong notes / vocab
+   * ============================================================ */
+  function renderReview() {
+    const sub = ui.reviewSub;
+    return '' +
+      '<h1 class="title">복습</h1>' +
+      '<p class="page-sub">틀린 문제와 단어를 다시 보고, 약한 유형만 골라 풀어요.</p>' +
+      '<div class="seg">' +
+        '<button class="' + (sub === 'wrong' ? 'active' : '') + '" data-act="review-sub" data-id="wrong">오답노트</button>' +
+        '<button class="' + (sub === 'vocab' ? 'active' : '') + '" data-act="review-sub" data-id="vocab">단어장 (' + WORDS.length + ')</button>' +
+      '</div>' +
+      '<div class="pad">' + (sub === 'wrong' ? renderWrongNotes() : renderVocab()) + '</div>';
+  }
+
+  function renderWrongNotes() {
+    const now = Date.now();
+    const due = S.reviewDueSorted(profile, now);
+    const queue = (profile.reviewQueue || []).slice().sort(function (a, b) {
+      const order = { '착각': 0, '고질': 1, '일반': 2, '불안': 3 };
+      const pa = order[a.priority] == null ? 9 : order[a.priority], pb = order[b.priority] == null ? 9 : order[b.priority];
+      if (pa !== pb) return pa - pb;
+      return a.dueAt - b.dueAt;
+    });
+    const prioClass = { '착각': 'bad', '고질': 'bad', '일반': 'warn', '불안': 'none' };
+    const nextDue = S.nextDueAt(profile, now);
+    const tagRows = S.getTagRanking(profile, ITEMS).filter(function (t) { return t.attempts > 0; }).sort(function (a, b) { return a.M - b.M; }).slice(0, 3);
+
+    let queueHtml;
+    if (!queue.length) {
+      queueHtml = '<div class="empty">아직 오답이 없어요.<br>문제를 풀면 여기에 복습할 문항이 모여요.<div><button class="btn btn-sm" data-act="start-mini">미니테스트 풀기</button></div></div>';
+    } else {
+      queueHtml = queue.map(function (e) {
+        const it = ITEMS.find(function (x) { return x.id === e.itemId; });
+        if (!it) return '';
+        return '<article class="qcard"><button class="qcard-main" data-act="solve-item" data-id="' + esc(it.id) + '">' +
+          '<div class="qtop"><span class="part-badge">P' + it.part + ' · ' + partKind(it.part) + '</span>' + stars(it.difficulty) +
+          '<span class="state-tag ' + (prioClass[e.priority] || 'none') + '">' + esc(e.priority) + '</span>' +
+          '<span class="state-tag ' + (e.dueAt <= now ? 'ok' : 'none') + '">' + relDay(e.dueAt, now) + (e.dueAt <= now ? ' · 복습일' : '') + '</span></div>' +
+          '<div class="qstem">' + esc(it.part === 1 ? '사진 묘사 · ' + (it.imageAlt || it.id) : it.stem) + '</div>' +
+          '<div class="qfoot"><span class="tagchip">' + esc(subLabel(it.subType)) + '</span>' + (e.chronic ? '<span class="tagchip">고질 문항</span>' : '') + '<span class="tagchip">간격 ' + e.intervalDays + '일</span></div>' +
+        '</button></article>';
+      }).join('');
+    }
+
+    return '' +
+      '<section class="card">' +
+        '<div class="row between"><div><div class="k small muted">오늘 복습할 오답</div><div style="font-size:26px;font-weight:800;letter-spacing:-.03em">' + due.length + '개</div>' +
+        '<div class="small muted">복습 대기 ' + queue.length + '개' + (nextDue ? ' · 다음 복습 ' + relDay(nextDue, now) : '') + '</div></div>' +
+        '<button class="btn btn-primary btn-sm" data-act="review-start"' + (due.length ? '' : ' disabled') + '>오늘 복습 시작</button></div>' +
+        '<p class="tiny faint" style="margin:10px 0 0">간격: 1 → 3 → 7 → 14 → 30일 · 우선순위: 착각 &gt; 고질 &gt; 일반 &gt; 불안</p>' +
+      '</section>' +
+      '<div class="section-head"><h2>오답노트</h2><span class="sub">문항을 누르면 바로 다시 풀어요</span></div>' +
+      queueHtml +
+      '<div class="section-head"><h2>같은 유형 다시 풀기</h2><span class="sub">유형별 약점</span></div>' +
+      '<section class="card plain">' +
+        (tagRows.length ? tagRows.map(function (t) {
+          return '<div class="row between" style="min-height:52px"><div class="grow"><b class="small">' + esc(subLabel(t.subType)) + '</b> ' +
+            (t.verdict === 'weak' ? '<span class="state-tag bad">약점</span>' : t.verdict === 'strong' ? '<span class="state-tag ok">강점</span>' : '<span class="state-tag none">' + esc(t.label) + '</span>') +
+            '<div class="tiny muted">M ' + t.M.toFixed(2) + ' · 표본 ' + t.attempts + ' · Gain ' + (t.gain > 0 ? '+' + t.gain + '점' : t.gain + '점') + '</div></div>' +
+            '<button class="btn btn-sm" data-act="start-weak-tag" data-id="' + esc(t.subType) + '">다시 풀기</button></div>';
+        }).join('') : '<div class="empty">문제를 풀면 유형별 약점이 여기에 표시돼요.</div>') +
+      '</section>';
+  }
+
+  function filteredVocab() {
+    const q = (ui.vocabQuery || '').trim().toLowerCase();
+    return WORDS.filter(function (w) {
+      if (ui.vocabBookmarkOnly && !vocabBookmarks.has(w.id)) return false;
+      if (q && (w.word + ' ' + w.meaning + ' ' + w.example + ' ' + w.exampleKo + ' ' + w.topic + ' ' + w.pos).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+  }
+  function vocabCardHtml(w) {
+    const bm = vocabBookmarks.has(w.id);
+    const flipped = !!ui.flipped[w.id];
+    return '<div class="vocab-wrap">' +
+      '<button class="vocab-card' + (flipped ? ' flipped' : '') + '" data-act="flip-vocab" data-id="' + esc(w.id) + '" aria-pressed="' + flipped + '" aria-label="' + esc(w.word + ' — ' + (flipped ? w.meaning : '뜻 보기')) + '">' + vocabCardInner(w, flipped) + '</button>' +
+      '<button class="vocab-bm' + (bm ? ' on' : '') + '" data-act="toggle-vocab-bookmark" data-id="' + esc(w.id) + '" aria-label="단어 북마크" aria-pressed="' + bm + '">' + ic(bm ? 'bookmarkOn' : 'bookmark', 19) + '</button>' +
+    '</div>';
+  }
+  function vocabListHtml() {
+    const list = filteredVocab();
+    if (!list.length) return '<div class="empty">조건에 맞는 단어가 없어요.<div><button class="btn btn-sm" data-act="vocab-reset">검색 초기화</button></div></div>';
+    return '<div class="vocab-grid">' + list.map(vocabCardHtml).join('') + '</div>';
+  }
+  function renderVocab() {
+    const wrongCount = vocabWrong.size;
+    return '' +
+      '<section class="card plain">' +
+        '<div class="row between" style="margin-bottom:10px"><div><b>토익 단어장</b><div class="small muted">' + WORDS.length + '단어 · 북마크 ' + vocabBookmarks.size + (wrongCount ? ' · 대결 오답 ' + wrongCount : '') + '</div></div>' +
+        '<button class="chip sm' + (ui.vocabBookmarkOnly ? ' active' : '') + '" data-act="vocab-bm-only" aria-pressed="' + ui.vocabBookmarkOnly + '">' + ic('bookmark', 15) + ' 북마크만</button></div>' +
+        '<input class="field" type="search" inputmode="search" placeholder="단어·뜻·예문 검색" value="' + esc(ui.vocabQuery) + '" data-field="vocab-search" aria-label="단어 검색">' +
+        '<p class="tiny faint" style="margin:8px 2px 0">카드를 누르면 뜻과 예문이 보여요. 대결에서 틀린 단어는 자동으로 표시돼요.</p>' +
+      '</section>' +
+      '<div id="vocab-list" style="margin-top:12px">' + vocabListHtml() + '</div>';
+  }
+
+  /* ============================================================
+   *  8. RECORDS tab — analytics
+   * ============================================================ */
+  function partStats() {
+    const stats = {};
+    [1, 2, 3, 4, 5, 6, 7].forEach(function (p) { stats[p] = { total: 0, correct: 0, time: 0 }; });
+    (profile.responses || []).forEach(function (r) {
+      if (!stats[r.part]) stats[r.part] = { total: 0, correct: 0, time: 0 };
+      stats[r.part].total += 1;
+      if (r.correct) stats[r.part].correct += 1;
+      stats[r.part].time += r.timeSec || 0;
+    });
+    return stats;
+  }
+  function buildTrend() {
+    const responses = profile.responses || [];
+    if (!responses.length) return [];
+    const byDay = {};
+    responses.forEach(function (r) {
+      const d = todayKey(new Date(r.at));
+      (byDay[d] = byDay[d] || []).push(r);
+    });
+    const days = Object.keys(byDay).sort().slice(-7);
+    return days.map(function (d) {
+      const end = new Date(d + 'T23:59:59').getTime();
+      const tmp = JSON.parse(JSON.stringify(profile));
+      tmp.responses = profile.responses.filter(function (r) { return r.at <= end; });
+      S.recompute(tmp, end);
+      const e = S.estimateScore(tmp);
+      return { day: d, score: e.total.score, low: e.total.low, high: e.total.high };
+    });
+  }
+  function trendSvg(pts) {
+    if (pts.length < 2) return '<div class="empty">2일 이상 풀면 성장 그래프가 그려져요.<br>오늘 1세트면 첫 점이 찍혀요.</div>';
+    const W = 340, H = 150, padL = 34, padR = 12, padT = 14, padB = 24;
+    const scores = pts.map(function (p) { return p.score; });
+    let min = Math.min.apply(null, scores), max = Math.max.apply(null, scores);
+    const pad = Math.max(25, Math.round((max - min) * 0.25));
+    min = Math.max(0, min - pad); max = Math.min(990, max + pad);
+    if (max === min) max = min + 10;
+    const x = function (i) { return padL + (W - padL - padR) * (pts.length === 1 ? 0.5 : i / (pts.length - 1)); };
+    const y = function (v) { return padT + (H - padT - padB) * (1 - (v - min) / (max - min)); };
+    const line = pts.map(function (p, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.score).toFixed(1); }).join(' ');
+    const area = line + ' L' + x(pts.length - 1).toFixed(1) + ' ' + (H - padB) + ' L' + x(0).toFixed(1) + ' ' + (H - padB) + ' Z';
+    const yTicks = [min, Math.round((min + max) / 2), max];
+    return '<svg class="trend-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="예상 점수 추이">' +
+      yTicks.map(function (v) { return '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '" stroke="var(--line)" stroke-width="1"/><text x="' + (padL - 6) + '" y="' + (y(v) + 3).toFixed(1) + '" text-anchor="end" font-size="9" fill="var(--quiet)">' + v + '</text>'; }).join('') +
+      '<path d="' + area + '" fill="var(--accent-soft)"/>' +
+      '<path d="' + line + '" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+      pts.map(function (p, i) { return '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(p.score).toFixed(1) + '" r="' + (i === pts.length - 1 ? 4.5 : 3) + '" fill="var(--accent)" stroke="var(--card)" stroke-width="1.5"/><text x="' + x(i).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="9" fill="var(--quiet)">' + fmtDate(new Date(p.day + 'T12:00:00').getTime()) + '</text>'; }).join('') +
+    '</svg>';
+  }
+
+  function cefrFor(score) {
+    if (score >= 900) return 'C1';
+    if (score >= 750) return 'B2';
+    if (score >= 550) return 'B1';
+    if (score >= 400) return 'A2';
+    return 'A1';
+  }
+  function renderRecords() {
+    const est = S.estimateScore(profile);
+    const ps = partStats();
+    const tagRows = S.getTagRanking(profile, ITEMS);
+    const weak = tagRows.filter(function (t) { return t.verdict === 'weak'; }).slice(0, 3);
+    const candidates = tagRows.filter(function (t) { return t.attempts > 0 && t.verdict !== 'weak'; }).sort(function (a, b) { return a.M - b.M; }).slice(0, 3);
+    const traps = S.getTrapPatterns(profile, Date.now());
+    const trend = buildTrend();
+    const diffCount = [1, 2, 3, 4, 5].map(function (d) { return ITEMS.filter(function (it) { return it.difficulty === d; }).length; });
+    const maxDiff = Math.max.apply(null, diffCount.concat([1]));
+    const masteryRows = tagRows.filter(function (t) { return t.attempts > 0; });
+    const totalQ = profile.stats.totalSolved || 0;
+    const acc = totalQ ? Math.round((profile.stats.totalCorrect || 0) / totalQ * 100) : 0;
+    const below = DEMO_RANKERS.filter(function (r) { return r.score < est.total.score; }).length;
+    const percentile = Math.round(below / DEMO_RANKERS.length * 100);
+    const fLc = est.lc.bandOnly ? est.lc.low + '~' + est.lc.high : String(est.lc.score);
+    const fRc = est.rc.bandOnly ? est.rc.low + '~' + est.rc.high : String(est.rc.score);
+    const fTotal = est.total.bandOnly ? est.total.low + '~' + est.total.high : String(est.total.score);
+
+    function weakCardHtml() {
+      if (weak.length) {
+        return weak.map(function (w) {
+          return '<div class="row between" style="min-height:54px;gap:8px"><div class="grow"><b class="small">' + esc(subLabel(w.subType)) + '</b> <span class="state-tag bad">약점</span>' +
+            '<div class="small muted">고치면 약 <b style="color:var(--text)">+' + Math.round(w.gain) + '점</b> · 표본 ' + w.attempts + '</div></div>' +
+            '<button class="btn btn-sm" data-act="start-weak-tag" data-id="' + esc(w.subType) + '">5문제 풀기</button></div>';
+        }).join('');
+      }
+      if (candidates.length) {
+        return '<p class="small muted" style="margin:0 0 6px">아직 판단하기 일러요 — 유효 표본 8개부터 약점을 확정해요. 기대보다 낮은 순으로 참고용으로 보여드려요.</p>' +
+          candidates.map(function (w) {
+            return '<div class="row between" style="min-height:46px;gap:8px"><div class="grow"><b class="small">' + esc(subLabel(w.subType)) + '</b> <span class="state-tag none">표본 ' + w.attempts + '/8</span>' +
+              '<div class="tiny muted">기대 ' + Math.round(w.expectedAcc * 100) + '% · 지금 ' + Math.round(w.displayAccuracy * 100) + '%</div></div>' +
+              '<button class="btn btn-sm" data-act="start-weak-tag" data-id="' + esc(w.subType) + '">풀기</button></div>';
+          }).join('');
+      }
+      return '<div class="empty">아직 판단하기 일러요.<br>미니테스트를 풀면 약점 Top 3가 여기에 표시돼요.</div>';
+    }
+
+    return '' +
+      '<h1 class="title">기록 · 분석</h1>' +
+      '<p class="page-sub">예상 점수는 비공식이며, 많이 풀수록 범위가 좁아져요.</p>' +
+
+      '<section class="card">' +
+        '<div class="row between"><div><div class="small muted">예상 점수(비공식) · 90% 범위</div>' +
+        '<div style="font-size:30px;font-weight:800;letter-spacing:-.03em">' + (est.total.bandOnly ? est.total.low + '~' + est.total.high : est.total.score) + '<span class="small muted" style="font-weight:600"> 점</span></div>' +
+        '<div class="small muted">' + (est.total.bandOnly ? '범위로 표시 · 많이 풀수록 정확해져요' : '90% 범위 ' + est.total.low + '~' + est.total.high) + '</div></div>' +
+        '<span class="pill reason-anchor">비공식</span></div>' +
+        '<div class="stat-grid" style="margin-top:12px">' +
+          '<div class="stat-tile"><div class="k">LC 예상</div><div class="v">' + (est.lc.bandOnly ? est.lc.low + '~' + est.lc.high : est.lc.score) + '</div><div class="s">표본 ' + est.lc.effN.toFixed(1) + '</div></div>' +
+          '<div class="stat-tile"><div class="k">RC 예상</div><div class="v">' + (est.rc.bandOnly ? est.rc.low + '~' + est.rc.high : est.rc.score) + '</div><div class="s">표본 ' + est.rc.effN.toFixed(1) + '</div></div>' +
+        '</div>' +
+        '<div class="row wrap" style="margin-top:12px;gap:8px">' +
+          '<span class="chip static">푼 문항 ' + totalQ + '</span><span class="chip static">정답률 ' + acc + '%</span><span class="chip static">연속 학습 ' + (game.dailyStreak || 0) + '일</span><span class="chip static">XP ' + fmtNum(game.xp) + '</span>' +
+        '</div>' +
+        '<details class="more"><summary><span>점수 계산 방식</span><span class="sum-hint">3PL IRT · EAP</span></summary>' +
+          '<div class="exp-block"><div class="exp-text">3PL IRT(추측 c=0.25 · Part 2 c=0.33) · EAP 추정 · 최근 90일 응답 · 반감기 30일 · 임시 환산식(A=250, B=80)<br>LC 표준오차(SE) ' + est.lc.se.toFixed(2) + ' · RC 표준오차(SE) ' + est.rc.se.toFixed(2) + '</div></div></details>' +
+      '</section>' +
+
+      '<div class="section-head"><h2>예상 성적표</h2><span class="sub">비공식 · 공식 성적 아님</span></div>' +
+      '<section class="card">' +
+        '<div class="row between"><b>앱 예상 점수 · 공식 성적 아님</b><span class="state-tag warn">비공식</span></div>' +
+        '<div class="result-grid">' +
+          '<div class="result-tile"><div class="k">LC (5~495)</div><div class="v" style="font-size:15px">' + fLc + '</div></div>' +
+          '<div class="result-tile"><div class="k">RC (5~495)</div><div class="v" style="font-size:15px">' + fRc + '</div></div>' +
+          '<div class="result-tile"><div class="k">총점 (10~990)</div><div class="v" style="font-size:15px">' + fTotal + '</div></div>' +
+        '</div>' +
+        '<div style="margin-top:10px">' +
+          '<div class="kpi"><span class="muted">90% 신뢰 범위</span><b>' + est.total.low + '~' + est.total.high + '점</b></div>' +
+          '<div class="kpi"><span class="muted">백분위(데모 랭커 기준)</span><b>하위 ' + percentile + '%</b></div>' +
+          '<div class="kpi"><span class="muted">CEFR 수준 참고</span><b>' + cefrFor(est.total.score) + '</b></div>' +
+          '<div class="kpi"><span class="muted">응시일 · 회차</span><b>' + todayKey() + ' · #' + (profile.stats.sessions || 0) + '</b></div>' +
+        '</div>' +
+        '<p class="tiny faint" style="margin:10px 2px 0">앱 예상 점수이며 공식 TOEIC 성적이 아닙니다. ETS·TOEIC 로고와 공식 성적표 서식·문구는 사용하지 않아요. 실제 시험 점수를 입력하면 환산 보정에 활용할 수 있어요(정식 앱).</p>' +
+      '</section>' +
+
+      '<div class="two-col">' +
+        '<section class="card">' +
+          '<div class="row between"><b>예상 점수 성장</b><span class="small muted">최근 ' + trend.length + '일</span></div>' +
+          trendSvg(trend) +
+          '<p class="chart-note">날짜별 누적 응답으로 다시 추정한 예상 총점(비공식)이에요.</p>' +
+        '</section>' +
+        '<section class="card">' +
+          '<div class="row between"><b>파트별 정답률</b><span class="small muted">7개 파트</span></div>' +
+          '<div style="margin-top:8px">' + [1, 2, 3, 4, 5, 6, 7].map(function (p) {
+            const s = ps[p]; const pct = s.total ? Math.round(s.correct / s.total * 100) : 0;
+            return '<div class="bar-row"><span class="lbl">' + partName(p) + '</span><span class="track"><i style="width:' + (s.total ? pct : 0) + '%"></i></span><span class="val">' + (s.total ? pct + '% (' + s.correct + '/' + s.total + ')' : '—') + '</span></div>';
+          }).join('') + '</div>' +
+        '</section>' +
+      '</div>' +
+
+      '<div class="section-head"><h2>약점 Top 3</h2><span class="sub">고치면 오를 점수 순</span></div>' +
+      '<section class="card">' + weakCardHtml() + '</section>' +
+
+      '<div class="section-head"><h2>유형별 숙련도</h2><span class="sub">표시 정답률 · 반감기 21일</span></div>' +
+      '<section class="card">' +
+        (masteryRows.length ? masteryRows.map(function (t) {
+          const pct = Math.max(0, Math.min(100, Math.round(t.displayAccuracy * 100)));
+          return '<div class="subtype-row"><span class="lbl">' + esc(subLabel(t.subType)) + '</span><span class="track"><i style="width:' + pct + '%"></i></span><span class="val">' + pct + '% · ' + (t.verdict === 'weak' ? '약점' : t.verdict === 'strong' ? '강점' : t.label) + '</span></div>';
+        }).join('') : '<div class="empty">문제를 풀면 유형별 숙련도(M_k)가 여기에 표시돼요.</div>') +
+        '<p class="tiny faint" style="margin:10px 2px 0">표시 정답률은 표본이 적을 때 기대 정답률 쪽으로 가상 표본 5개만큼 당긴 값이에요. 유효 표본 8 미만은 판정하지 않아요.</p>' +
+      '</section>' +
+
+      '<div class="two-col" style="margin-top:12px">' +
+        '<section class="card">' +
+          '<b>반복 함정 패턴</b>' +
+          (traps.length ? '<div style="margin-top:6px">' + traps.slice(0, 6).map(function (t) {
+            return '<div class="trap-row"><span>' + esc(t.trapType) + (t.repeat ? ' <span class="state-tag bad">반복 함정</span>' : '') + '</span><span class="small muted">30일 ' + t.count30 + '회 · 7일 ' + t.count7 + '회</span></div>';
+          }).join('') + '</div>' : '<p class="small muted" style="margin:6px 0 0">함정 패턴 기록이 아직 없어요. 문제를 풀면 오답 보기의 함정 종류가 여기에 쌓여요.</p>') +
+        '</section>' +
+        '<section class="card">' +
+          '<div class="row between"><b>문제은행 난도 분포</b><span class="small muted">' + ITEMS.length + '문항</span></div>' +
+          '<div style="margin-top:8px">' + [1, 2, 3, 4, 5].map(function (d, i) {
+            return '<div class="bar-row"><span class="lbl">Lv.' + d + ' · ' + ['500', '600', '700', '800', '900+'][i] + '</span><span class="track"><i style="width:' + Math.round(diffCount[i] / maxDiff * 100) + '%"></i></span><span class="val">' + diffCount[i] + '문항</span></div>';
+          }).join('') + '</div>' +
+        '</section>' +
+      '</div>' +
+
+      '<div class="section-head"><h2>LC 음성</h2><span class="sub">Azure Neural TTS MP3 11/11</span></div>' +
+      '<section class="card">' +
+        '<div class="row between" style="gap:8px"><div><b>Azure AI Speech 신경망 음성</b><div class="small muted">미국·영국·호주·캐나다 억양의 실제 MP3 11문항이 연결되어 바로 재생돼요.</div></div><span class="state-tag ok">연결됨</span></div>' +
+        '<details class="more"><summary><span>음성 제작 정보</span><span class="sum-hint">Korea Central · Free F0</span></summary>' +
+          '<div class="exp-block"><div class="row wrap" style="gap:6px"><span class="tagchip">US Jenny/Guy</span><span class="tagchip">UK Sonia/Ryan</span><span class="tagchip">AU Natasha/William</span><span class="tagchip">CA Clara/Liam</span><span class="tagchip">MP3 24kHz 48kbps mono</span></div>' +
+          '<p class="small muted" style="margin:10px 0 0">생성 스크립트: <code style="font-size:12px;background:var(--fill);padding:1px 5px;border-radius:5px">toeic-app/scripts/generate-azure-tts.mjs</code> · 11문항 총 <b>6,408자</b> (F0 월 50만 자 한도의 1.28%).</p></div></details>' +
+      '</section>' +
+
+      '<div class="section-head"><h2>초기화</h2><span class="sub">이 기기에 저장된 기록</span></div>' +
+      '<section class="card plain">' +
+        '<div class="row between" style="gap:10px"><div class="small muted grow">학습 기록·XP·복습 대기열·북마크·모의고사 기록을 모두 삭제합니다.</div><button class="btn btn-sm btn-ghost" data-act="reset-open">진행 초기화</button></div>' +
+      '</section>' +
+
+      '<div style="margin-top:16px"><a class="prompt-link" href="prompt:이 토익 프로토타입 기준으로 실제 앱(KMP·SwiftUI·Compose) 프로젝트랑 문제은행 확장 방향 잡아줘">' +
+        '<span>실제 앱(KMP) 프로젝트·문제은행 확장 방향 잡기<small>탭하면 이 내용을 메시지로 보낼 수 있어요</small></span><span class="arrow">→</span></a></div>';
+  }
+
+  /* ============================================================
+   *  9. RANKING tab — battle, leaderboards
+   * ============================================================ */
+  function rivalProfile() {
+    const id = tierFor(game.xp).id;
+    if (id === 'bronze' || id === 'silver') return { name: '토익봇 민지', label: '초보 AI 라이벌', acc: 0.62, rating: Math.max(800, (game.rating || 1000) - 40) };
+    if (id === 'gold') return { name: '토익봇 지훈', label: '중수 AI 라이벌', acc: 0.72, rating: (game.rating || 1000) + 30 };
+    if (id === 'platinum') return { name: '토익봇 수아', label: '고수 AI 라이벌', acc: 0.80, rating: (game.rating || 1000) + 70 };
+    return { name: '토익봇 지우', label: '최상위 AI 라이벌', acc: 0.86, rating: (game.rating || 1000) + 110 };
+  }
+  function myRecord() {
+    const battles = (game.wins || 0) + (game.losses || 0) + (game.draws || 0);
+    return {
+      rating: game.rating || 1000,
+      winRate: battles ? Math.round((game.wins || 0) / battles * 100) : null,
+      streak: game.winStreak || 0,
+      battles: battles
+    };
+  }
+
+  function renderRanking() {
+    const sub = ui.rankSub;
+    const rec = myRecord();
+    const rv = rivalProfile();
+    return '' +
+      '<h1 class="title">순위 &amp; 대결</h1>' +
+      '<p class="page-sub">실력 순위와 주간 리그, 친구와 단어·미니 퀴즈 대결까지.</p>' +
+      '<section class="card">' +
+        '<div class="row between wrap" style="gap:8px">' +
+          '<div class="row" style="gap:8px">' + tierBadge(game.xp) + '<span class="small"><b>' + fmtNum(game.xp) + ' XP</b></span></div>' +
+          '<span class="pill reason-mock">대결 Elo ' + rec.rating + '</span>' +
+        '</div>' +
+        '<div class="result-grid" style="margin-top:12px">' +
+          '<div class="result-tile"><div class="k">승률</div><div class="v">' + (rec.winRate == null ? '—' : rec.winRate + '%') + '</div></div>' +
+          '<div class="result-tile"><div class="k">연승</div><div class="v">' + rec.streak + '</div></div>' +
+          '<div class="result-tile"><div class="k">대결</div><div class="v">' + rec.battles + '판</div></div>' +
+        '</div>' +
+        '<div class="divider"></div>' +
+        '<div class="row between" style="margin-bottom:6px"><b class="small">오늘의 퀘스트</b><span class="tiny muted">달성 시 자동 지급</span></div>' +
+        QUESTS.map(function (q) {
+          const cur = Math.min(q.target, daily[q.metric] || 0);
+          const done = !!daily.claimed[q.id];
+          return '<div class="quest-row"><div class="grow"><div class="qt">' + q.title + (done ? ' <span class="quest-done">달성</span>' : '') + '</div>' +
+            '<div class="progress" style="margin-top:5px"><i style="' + barCss(cur / q.target * 100) + '"></i></div></div>' +
+            '<span class="qp">' + cur + '/' + q.target + ' · +' + q.reward + 'XP</span></div>';
+        }).join('') +
+      '</section>' +
+
+      '<div class="seg" style="margin-top:14px">' +
+        '<button class="' + (sub === 'battle' ? 'active' : '') + '" data-act="rank-sub" data-id="battle">대결</button>' +
+        '<button class="' + (sub === 'skill' ? 'active' : '') + '" data-act="rank-sub" data-id="skill">실력 순위</button>' +
+        '<button class="' + (sub === 'week' ? 'active' : '') + '" data-act="rank-sub" data-id="week">주간 리그</button>' +
+        '<button class="' + (sub === 'friend' ? 'active' : '') + '" data-act="rank-sub" data-id="friend">친구</button>' +
+      '</div>' +
+      '<div class="pad">' +
+        (sub === 'battle' ? renderBattleHome(rv) : sub === 'skill' ? renderSkillBoard() : sub === 'week' ? renderWeekBoard() : renderFriendBoard()) +
+      '</div>';
+  }
+
+  function renderBattleHome(rv) {
+    const rec = myRecord();
+    return '' +
+      '<div class="notice-box" style="margin-bottom:12px">프로토타입에서는 AI 라이벌과 대결해요. 정식 앱에서는 비슷한 실력의 사용자와 비동기 대결, 친구 도전장, 실시간 1:1 대결로 이어져요.</div>' +
+      '<section class="card battle-card">' +
+        '<div class="row between"><h3>단어 스피드 대결</h3><span class="state-tag warn">60초</span></div>' +
+        '<div class="small muted">60초 동안 토익 빈출 단어 뜻 4지선다를 최대한 많이! 정답 100 + 스피드 보너스 최대 50 + 콤보 보너스.</div>' +
+        '<div class="rival-line"><span>' + rv.label + ' · <b>' + rv.name + '</b></span><span>Elo ' + rv.rating + '</span></div>' +
+        '<button class="btn btn-accent btn-block" data-act="battle-vocab-start">' + ic('bolt', 18) + ' 단어 스피드 대결 시작</button>' +
+      '</section>' +
+      '<section class="card battle-card">' +
+        '<div class="row between"><h3>미니 퀴즈 1:1 대결</h3><span class="state-tag warn">5문항 · 15초</span></div>' +
+        '<div class="small muted">Part 5 스타일 5문항 동일 세트로 1:1 승부! 문제당 15초, 정답 수가 많으면 승리. 비기면 무승부.</div>' +
+        '<div class="rival-line"><span>' + rv.label + ' · <b>' + rv.name + '</b></span><span>Elo ' + rv.rating + '</span></div>' +
+        '<button class="btn btn-block" data-act="battle-mini-start">' + ic('test', 18) + ' 미니 퀴즈 1:1 시작</button>' +
+      '</section>' +
+      '<p class="tiny faint" style="margin:12px 2px 0">점수 규칙: 정답 100 + 속도 보너스(최대 50) + 콤보 보너스 · 대결 Elo는 토익 예상 점수와 별도(K=32 → 첫 30판 후 K=16) · 내 기록만 이 기기에 저장돼요.</p>';
+  }
+
+  function boardHtml(rows, kind) {
+    const top3 = rows.slice(0, 3);
+    const order = [top3[1], top3[0], top3[2]].filter(Boolean);
+    const podClass = { 1: 'first', 2: 'second', 3: 'third' };
+    const metric = function (r) {
+      if (kind === 'score') return r.score + '점';
+      if (kind === 'rating') return r.rating + ' Elo';
+      return fmtNum(r.weekXP) + ' XP';
+    };
+    const podium = '<div class="podium">' + order.map(function (r) {
+      return '<div class="pod ' + podClass[r.rank] + (r.me ? ' me' : '') + '"><div class="rk">' + r.rank + '</div><div class="nm">' + esc(r.name) + '</div><div class="xp">' + metric(r) + '</div><div style="margin-top:2px">' + tierBadge(r.me ? game.xp : r.totalXP) + '</div></div>';
+    }).join('') + '</div>';
+    const rest = rows.slice(3).map(function (r) {
+      const wr = r.winRate == null ? '—' : Math.round(r.winRate * 100) + '%';
+      return '<div class="board-row' + (r.me ? ' me' : '') + '">' +
+        '<div class="rk">' + r.rank + '</div>' +
+        '<div><div class="nm"><span>' + esc(r.name) + '</span>' + tierBadge(r.me ? game.xp : r.totalXP) + '</div><div class="meta">승률 ' + wr + ' · 연승 ' + (r.streak || 0) + '</div></div>' +
+        '<div class="rt">' + metric(r) + '<small>' + (kind === 'score' ? '예상 점수(비공식)' : kind === 'rating' ? '대결 레이팅' : '이번 주 포인트') + '</small></div>' +
+      '</div>';
+    }).join('');
+    return { podium: podium, rest: rest };
+  }
+
+  function renderSkillBoard() {
+    const kind = ui.skillMetric === 'rating' ? 'rating' : 'score';
+    const rows = leaderboardRows(kind);
+    const me = rows.find(function (r) { return r.me; });
+    const b = boardHtml(rows, kind);
+    return '' +
+      '<div class="row between wrap" style="gap:8px;margin-bottom:10px">' +
+        '<div class="seg" style="flex:1;min-width:220px">' +
+          '<button class="' + (kind === 'score' ? 'active' : '') + '" data-act="skill-metric" data-id="score">예상 점수</button>' +
+          '<button class="' + (kind === 'rating' ? 'active' : '') + '" data-act="skill-metric" data-id="rating">대결 레이팅</button>' +
+        '</div>' +
+        '<span class="small muted">내 순위 <b style="color:var(--text)">' + me.rank + '위</b> / ' + rows.length + '명 · 상위 ' + Math.round(me.rank / rows.length * 100) + '%</span>' +
+      '</div>' +
+      '<section class="card">' + b.podium + '<div style="margin-top:10px">' + b.rest + '</div></section>' +
+      '<p class="tiny faint" style="margin:10px 2px 0">데모 랭커 데이터 · 내 칸은 실시간 반영 · 실력 순위는 정식 앱에서 최근 60일 실전(하프·풀) 최고 예상 점수 기준으로 산정해요. 프로토타입은 예상 점수(비공식)를 써요.</p>';
+  }
+
+  function renderWeekBoard() {
+    const rows = leaderboardRows('week');
+    const me = rows.find(function (r) { return r.me; });
+    const b = boardHtml(rows, 'week');
+    return '' +
+      '<div class="row between wrap" style="gap:8px;margin-bottom:10px">' +
+        '<span class="small muted">이번 주 <b style="color:var(--text)">' + weekKey() + '</b> · 매주 월요일 초기화</span>' +
+        '<span class="small muted">내 순위 <b style="color:var(--text)">' + me.rank + '위</b> / ' + rows.length + '명</span>' +
+      '</div>' +
+      '<section class="card">' + b.podium + '<div style="margin-top:10px">' + b.rest + '</div></section>' +
+      '<p class="tiny faint" style="margin:10px 2px 0">주간 노력 리그: 이번 주 획득 포인트(프로토타입은 주간 XP) 기준 · 하루 상한이 있어 꾸준히 푸는 사람이 유리해요 · 데모 랭커 데이터.</p>';
+  }
+
+  function renderFriendBoard() {
+    return '' +
+      '<section class="card plain">' +
+        '<div class="empty" style="padding:20px 8px">' +
+          '<b style="color:var(--text);font-size:15px">친구 순위 · 도전장</b><br>' +
+          '정식 출시에서 카카오톡 초대 링크로 친구와 같은 세트를 풀고<br>실력·노력 순위를 함께 비교할 수 있어요.<br>' +
+          '<span class="tiny faint">(프로토타입에서는 친구 기능이 열려 있지 않아요)</span>' +
+        '</div>' +
+      '</section>';
+  }
+
+  /* ============================================================
+   *  10. FOCUS — shared question rendering, audio, quiz, mock
+   * ============================================================ */
+  function stopSpeech() {
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* noop */ }
+    const a = document.getElementById('lcAudio');
+    if (a) { try { a.pause(); a.currentTime = 0; } catch (e) { /* noop */ } }
+    audioState.playing = false;
+    audioState.itemId = null;
+  }
+  function audioSpeed() { return audioState.speed; }
+
+  function langForAccent(accent) {
+    const a = String(accent || 'US').toUpperCase().split('/')[0];
+    return { US: 'en-US', UK: 'en-GB', AU: 'en-AU', CA: 'en-CA' }[a] || 'en-US';
+  }
+  function pickVoice(voices, lang, speaker) {
+    if (!voices || !voices.length) return null;
+    const l = lang.toLowerCase();
+    let pool = voices.filter(function (v) { return String(v.lang || '').replace('_', '-').toLowerCase() === l; });
+    if (!pool.length) pool = voices.filter(function (v) { return String(v.lang || '').toLowerCase().indexOf('en') === 0; });
+    if (!pool.length) return null;
+    const sp = String(speaker || '').toUpperCase();
+    let prefer;
+    if (sp === 'M') prefer = /male|guy|ryan|william|liam|daniel|alex|david|mark|james|george|christopher/i;
+    else if (sp === 'W') prefer = /female|jenny|sonia|natasha|clara|samantha|victoria|karen|zira|susan|aria|monica/i;
+    else prefer = /jenny|samantha|aria|zira|female/i;
+    const match = pool.find(function (v) { return prefer.test(v.name || ''); });
+    return match || pool[0];
+  }
+  function speakItem(item) {
+    const synth = window.speechSynthesis;
+    if (!synth || typeof window.SpeechSynthesisUtterance === 'undefined') {
+      toast('이 환경에서는 음성 합성을 지원하지 않아요. 스크립트 보기로 확인해 주세요.');
+      return;
+    }
+    const lines = item.audioScript || [];
+    if (!lines.length) return;
+    try { synth.cancel(); } catch (e) { /* noop */ }
+    const voices = synth.getVoices ? synth.getVoices() : [];
+    audioState.itemId = item.id;
+    audioState.playing = true;
+    lines.forEach(function (ln, i) {
+      const u = new window.SpeechSynthesisUtterance(ln.text);
+      u.lang = langForAccent(ln.accent || item.accent || 'US');
+      const v = pickVoice(voices, u.lang, ln.speaker);
+      if (v) u.voice = v;
+      u.rate = audioState.speed;
+      u.pitch = ln.speaker === 'W' ? 1.05 : ln.speaker === 'M' ? 0.93 : 1.0;
+      if (i === lines.length - 1) {
+        u.onend = function () { audioState.playing = false; audioState.itemId = null; updateAudioDom(); };
+      }
+      u.onerror = function () { audioState.playing = false; audioState.itemId = null; updateAudioDom(); };
+      synth.speak(u);
+    });
+    updateAudioDom();
+  }
+  function updateAudioDom() {
+    const btn = document.querySelector('[data-act="audio-play"]');
+    if (btn) {
+      btn.classList.toggle('playing', audioState.playing);
+      btn.innerHTML = ic(audioState.playing ? 'pause' : 'play', 24);
+      btn.setAttribute('aria-label', audioState.playing ? '음성 정지' : '음성 재생');
+    }
+    const box = document.getElementById('scriptBox');
+    if (box) box.classList.toggle('hidden', !audioState.scriptOpen);
+    document.querySelectorAll('[data-act="audio-speed"]').forEach(function (b) {
+      b.classList.toggle('active', Number(b.dataset.arg) === audioState.speed);
+    });
+    const tb = document.getElementById('scriptToggleBtn');
+    if (tb) tb.textContent = audioState.scriptOpen ? '스크립트 숨기기' : '스크립트 보기';
+  }
+  function speakerTag(sp) { return sp === 'W' ? '여' : sp === 'M' ? '남' : sp === 'N' ? '안내' : sp; }
+
+  function audioCardHtml(item) {
+    const lines = item.audioScript || [];
+    const hasMp3 = !!item.audioUrl;
+    return '<div class="audio-card">' +
+      '<div class="audio-top">' +
+        '<button class="play-btn' + (audioState.playing && audioState.itemId === item.id ? ' playing' : '') + '" data-act="audio-play" aria-label="음성 재생">' + ic(audioState.playing && audioState.itemId === item.id ? 'pause' : 'play', 24) + '</button>' +
+        '<div class="grow"><div class="audio-title">듣기 · P' + item.part + ' ' + (PART_INFO[item.part] ? PART_INFO[item.part].name : '') + ' <span class="acc-tag" style="vertical-align:1px">' + esc(item.accent || '') + '</span></div>' +
+        '<div class="audio-sub">' + (hasMp3
+          ? '<span class="audio-demo-badge ok">Azure Neural TTS</span> 미리 생성된 음성'
+          : '<span class="audio-demo-badge">브라우저 TTS</span> 정식 앱은 Azure 음성으로 교체') + '</div></div>' +
+      '</div>' +
+      (hasMp3 ? '<audio id="lcAudio" preload="metadata" src="' + esc(item.audioUrl) + '"></audio>' : '') +
+      '<div class="audio-controls">' +
+        '<div class="speed-seg" role="group" aria-label="재생 속도">' +
+          [0.9, 1.0, 1.15].map(function (s) { return '<button class="' + (audioState.speed === s ? 'active' : '') + '" data-act="audio-speed" data-arg="' + s + '">' + s + '×</button>'; }).join('') +
+        '</div>' +
+        '<button class="text-btn" id="scriptToggleBtn" data-act="toggle-script">' + (audioState.scriptOpen ? '스크립트 숨기기' : '스크립트 보기') + '</button>' +
+      '</div>' +
+      '<div class="script-box' + (audioState.scriptOpen ? '' : ' hidden') + '" id="scriptBox">' +
+        lines.map(function (ln) {
+          return '<div class="script-line"><span class="spk spk-' + esc(ln.speaker || 'N') + '">' + esc(speakerTag(ln.speaker)) + '</span><span class="script-text">' + esc(ln.text) + '</span><span class="acc-tag">' + esc(ln.accent || '') + '</span></div>';
+        }).join('') +
+        '<p class="tiny faint" style="margin:2px 0 0">' + (hasMp3 ? '음성은 Azure Neural TTS로 미리 생성했어요. 스크립트는 해설을 위한 보조 자료예요.' : '미리듣기 음성은 브라우저 TTS · 억양은 기기 음성팩에 따라 달라질 수 있어요. 스크립트는 해설을 위한 보조 자료예요.') + '</p>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function passageHtml(item) {
+    const p = item.passage;
+    if (!p) return '';
+    if (p.type === 'email') {
+      const body = esc(p.body || '').replace(/\((\d)\)\s*_{2,}/g, '<span class="blank">($1) ______</span>');
+      return '<div class="passage"><div class="p-title">' + esc(p.title || '이메일') + '</div>' +
+        '<div class="p-head"><div><b>From:</b> ' + esc(p.from || '') + '</div><div><b>To:</b> ' + esc(p.to || '') + '</div><div><b>Subject:</b> ' + esc(p.subject || '') + '</div></div>' +
+        body + '</div>';
+    }
+    const body = esc(p.body || '').replace(/\((\d)\)\s*_{2,}/g, '<span class="blank">($1) ______</span>');
+    return '<div class="passage"><div class="p-title">' + esc(p.title || '') + '</div>' + body + '</div>';
+  }
+
+  function questionMetaHtml(item, extraReason) {
+    const reason = extraReason || item.selectionReason || '적정 난도';
+    return '<div class="q-meta">' +
+      '<span class="part-badge">P' + item.part + ' · ' + partKind(item.part) + '</span>' +
+      stars(item.difficulty) +
+      pillFor(reason) +
+      '<span class="tiny muted">' + esc(subLabel(item.subType)) + ' · 권장 ' + item.timeTargetSec + '초</span>' +
+    '</div>';
+  }
+
+  function choicesHtml(item, opts) {
+    // opts: {selected, revealed, disabled, showTrap, act}
+    const selected = opts.selected || null;
+    const revealed = !!opts.revealed;
+    const disabled = !!opts.disabled || revealed;
+    const act = opts.act || 'choose';
+    return '<div class="choice-list" role="group" aria-label="보기">' + (item.choices || []).map(function (c) {
+      let cls = 'choice';
+      if (revealed) {
+        if (c.key === item.answer) cls += ' correct';
+        else if (c.key === selected) cls += ' wrong';
+        else cls += ' dim';
+      } else if (c.key === selected) cls += ' selected';
+      const trap = (revealed && opts.showTrap && c.key !== item.answer && c.key === selected && c.trapType) ? '<span class="trap-mini">함정: ' + esc(c.trapType) + '</span>' : '';
+      return '<button class="' + cls + '" data-act="' + act + '" data-id="' + c.key + '"' + (disabled ? ' disabled' : '') + ' aria-pressed="' + (c.key === selected) + '">' +
+        '<span class="ck">' + c.key + '</span><span class="ctx">' + esc(c.text) + trap + '</span></button>';
+    }).join('') + '</div>';
+  }
+
+  function explanationBlockHtml(item, chosenKey) {
+    const wrongKeys = (item.choices || []).map(function (c) { return c.key; }).filter(function (k) { return k !== item.answer; });
+    const distractorHtml = wrongKeys.map(function (k) {
+      const ch = item.choices.find(function (c) { return c.key === k; });
+      const reason = item.distractorReasons && item.distractorReasons[k];
+      const isChosen = chosenKey === k;
+      return '<div class="drow"><span class="ck' + (isChosen ? ' wrong' : '') + '">' + k + '</span><div><b>' + esc(ch ? ch.text : '') + '</b>' + (ch && ch.trapType ? ' <span class="tiny faint">· ' + esc(ch.trapType) + '</span>' : '') + '<br><span class="small muted">' + esc(reason || '') + '</span></div></div>';
+    }).join('');
+    return '<details class="more">' +
+      '<summary><span>상세 해설 보기</span><span class="sum-hint">오답 이유 · 해석 · 어휘 · 풀이 팁</span></summary>' +
+      '<div class="exp-block"><h4>오답 보기별 이유</h4>' + distractorHtml +
+        '<div class="drow"><span class="ck right">' + esc(item.answer) + '</span><div><b>' + esc((item.choices.find(function (c) { return c.key === item.answer; }) || {}).text || '') + '</b> <span class="tiny faint">· 정답</span></div></div>' +
+      '</div>' +
+      '<div class="exp-block"><h4>해석</h4><div class="exp-text">' + esc(item.translation || '') + '</div></div>' +
+      '<div class="exp-block"><h4>핵심 어휘</h4><div class="vocab-notes">' + (item.vocabNotes || []).map(function (v) { return '<span class="vocab-note"><b>' + esc(v.word) + '</b> ' + esc(v.meaning) + '</span>'; }).join('') + '</div></div>' +
+      '<div class="exp-block"><h4>풀이 팁</h4><div class="exp-text">' + esc(item.tip || '') + '</div></div>' +
+      '<div class="exp-block"><button class="btn btn-sm btn-ghost" data-act="start-weak-tag" data-id="' + esc(item.subType) + '">같은 유형 더 풀기 →</button></div>' +
+    '</details>';
+  }
+
+  function feedbackHtml(item, chosenKey) {
+    const ok = chosenKey === item.answer;
+    return '<div class="feedback">' +
+      '<div class="fb-head"><span class="state-tag ' + (ok ? 'ok' : 'bad') + '">' + (ok ? ic('check', 14) + ' 정답' : ic('x', 14) + ' 오답') + '</span>' +
+      '<span class="fb-answer">정답 ' + item.answer + '. ' + esc((item.choices.find(function (c) { return c.key === item.answer; }) || {}).text || '') + '</span></div>' +
+      '<div class="fb-reason">' + esc(item.answerReason || item.explanation || '') + '</div>' +
+      explanationBlockHtml(item, chosenKey) +
+    '</div>';
+  }
+
+  /* ---- quiz session lifecycle ---- */
+  function showFocus() {
+    document.getElementById('shell').style.display = 'none';
+    const f = document.getElementById('focus');
+    f.classList.remove('hidden');
+    f.scrollTop = 0;
+  }
+  function hideFocus() {
+    document.getElementById('focus').classList.add('hidden');
+    document.getElementById('focus').innerHTML = '';
+    document.getElementById('shell').style.display = '';
+  }
+  function startTick() {
+    clearInterval(tickHandle);
+    tickHandle = setInterval(onTick, 250);
+  }
+  function stopTick() { clearInterval(tickHandle); tickHandle = null; }
+
+  function startQuizWithSelection(res, opts) {
+    if (!res || !res.items || !res.items.length) {
+      if (opts && opts.emptyMsg) toast(opts.emptyMsg);
+      return;
+    }
+    stopSpeech();
+    profile = S.startSession(profile); saveProfile();
+    const now = Date.now();
+    session = {
+      kind: (opts && opts.kind) || 'quiz',
+      title: (opts && opts.title) || '미니테스트',
+      items: res.items, meta: res.meta || {},
+      idx: 0, answers: new Array(res.items.length).fill(null), revealed: new Array(res.items.length).fill(false),
+      times: new Array(res.items.length).fill(null), flagged: new Array(res.items.length).fill(false),
+      qStartAt: now, startAt: now, xpEarned: 0, correctCount: 0,
+      startScore: S.estimateScore(profile).total.score,
+      mock: null, done: false, result: null, bankSingle: !!(opts && opts.bankSingle)
+    };
+    audioState.scriptOpen = false;
+    showFocus();
+    renderFocus();
+    startTick();
+  }
+
+  function startMini() {
+    const res = S.selectSession(ITEMS, profile, { mode: 'mini', size: 10, now: Date.now() });
+    startQuizWithSelection(res, { title: '오늘의 미니테스트 · LC 5 + RC 5' });
+  }
+  function startWeak() {
+    const res = S.selectSession(ITEMS, profile, { mode: 'weak', size: 5, now: Date.now() });
+    startQuizWithSelection(res, { title: '약점 집중 5문제' });
+  }
+  function startReview() {
+    const res = S.selectSession(ITEMS, profile, { mode: 'review', size: 10, now: Date.now() });
+    if (!res.items.length) {
+      const next = res.meta.nextDueAt ? relDay(res.meta.nextDueAt, Date.now()) : null;
+      openSheet({
+        title: '오늘 복습할 오답이 없어요',
+        body: next ? '다음 복습 예정: ' + next + ' (' + fmtDateTime(res.meta.nextDueAt) + ')\n오답은 1 → 3 → 7 → 14 → 30일 간격으로 다시 나와요.' : '문제를 틀리면 다음 날부터 복습 큐에 올라와요.',
+        confirmLabel: '확인', cancelLabel: '닫기', onConfirm: function () {}
+      });
+      return;
+    }
+    startQuizWithSelection(res, { title: '오답 복습' });
+  }
+  function startPart(part) {
+    const res = S.selectSession(ITEMS, profile, { mode: 'part', part: part, size: 10, now: Date.now() });
+    startQuizWithSelection(res, { title: partName(part) + ' 파트 연습', emptyMsg: '이 파트의 문항이 없어요.' });
+  }
+  function startWeakTag(subType) {
+    const res = S.selectSession(ITEMS, profile, { mode: 'weakTag', subType: subType, size: 5, now: Date.now() });
+    startQuizWithSelection(res, { title: subLabel(subType) + ' 집중 5문제', emptyMsg: '이 유형의 문항이 없어요.' });
+  }
+  function startItem(itemId) {
+    const item = ITEMS.find(function (it) { return it.id === itemId; });
+    if (!item) return;
+    const it = Object.assign({}, item, { selectionReason: '직접 선택' });
+    startQuizWithSelection({ items: [it], meta: {} }, { title: partName(item.part) + ' · 문제은행', bankSingle: true });
+  }
+  function startMock() {
+    const cfg = JSON.parse(JSON.stringify(ui.mock));
+    const res = S.buildMockTest(ITEMS, profile, { count: cfg.count, parts: cfg.parts, band: cfg.band }, Math.random);
+    if (!res.items.length) { toast('조건에 맞는 문항이 없어요.'); return; }
+    stopSpeech();
+    profile = S.startSession(profile); saveProfile();
+    const now = Date.now();
+    session = {
+      kind: 'mock', title: '나만의 미니 모의고사', items: res.items, meta: res.meta,
+      idx: 0, answers: new Array(res.items.length).fill(null), revealed: new Array(res.items.length).fill(false),
+      times: new Array(res.items.length).fill(null), flagged: new Array(res.items.length).fill(false),
+      qStartAt: now, startAt: now, xpEarned: 0, correctCount: 0,
+      startScore: S.estimateScore(profile).total.score,
+      mock: { cfg: cfg, timerOn: !!cfg.timer, timeLimitSec: res.meta.timeLimitSec, deadlineAt: cfg.timer ? now + res.meta.timeLimitSec * 1000 : null, reveal: cfg.reveal, done: false, autoSubmitted: false },
+      done: false, result: null, bankSingle: false
+    };
+    audioState.scriptOpen = false;
+    showFocus();
+    renderFocus();
+    startTick();
+  }
+
+  function exitRequest() {
+    if (battle) { exitBattle(); return; }
+    if (!session) { hideFocus(); return; }
+    if (session.done) { leaveSession(); return; }
+    const isMock = session.kind === 'mock';
+    openSheet({
+      title: '그만 풀까요?',
+      body: isMock ? '모의고사는 중단하면 이번 기록이 저장되지 않아요.' : '지금까지 푼 문항의 채점 기록은 이미 저장돼요. 나머지는 나중에 다시 시작할 수 있어요.',
+      cancelLabel: '계속 풀기', confirmLabel: '나가기',
+      onConfirm: function () { stopSpeech(); stopTick(); session = null; hideFocus(); renderView(); }
+    });
+  }
+  function leaveSession() { stopSpeech(); stopTick(); session = null; hideFocus(); renderView(); }
+
+  /* ---- quiz rendering ---- */
+  function renderFocus() {
+    if (battle) { renderBattleFocus(); return; }
+    if (!session) return;
+    if (session.done) {
+      if (session.kind === 'mock') renderMockResult();
+      else renderQuizSummary();
+      return;
+    }
+    renderQuizQuestion();
+  }
+
+  function currentItem() { return session.items[session.idx]; }
+
+  function renderQuizQuestion() {
+    const item = currentItem();
+    const i = session.idx;
+    const n = session.items.length;
+    const isMock = session.kind === 'mock';
+    const revealed = !!session.revealed[i];
+    const selected = session.answers[i];
+    const batchMock = isMock && session.mock.reveal === 'batch';
+    const pct = Math.round(((i + (revealed ? 1 : 0.35)) / n) * 100);
+    const timerHtml = isMock
+      ? (session.mock.timerOn ? '<div class="focus-timer" id="focusTimer">남은 ' + fmtSec(Math.ceil(Math.max(0, session.mock.deadlineAt - Date.now()) / 1000)) + '</div>' : '<div class="focus-timer" id="focusTimer">0:00</div>')
+      : '<div class="focus-timer" id="focusTimer">0:00 / 권장 ' + item.timeTargetSec + 's</div>';
+
+    let body = '';
+    body += questionMetaHtml(item, isMock ? '모의고사 출제' : item.selectionReason);
+    if (isMock && session.mock.timerOn) {
+      body += '<div class="progress-bar" style="margin-bottom:10px"><i id="mockTimeBar" style="' + barCss(Math.max(0, Math.min(100, (session.mock.deadlineAt - Date.now()) / (session.mock.timeLimitSec * 1000) * 100))) + '"></i></div>';
+    }
+
+    if (item.part === 1) {
+      body += '<img class="photo" src="' + esc(item.image) + '" alt="' + esc(item.imageAlt || 'Part 1 사진') + '" loading="lazy">';
+      if (item.audioUrl || (item.audioScript && item.audioScript.length)) body += audioCardHtml(item);
+      body += '<div class="q-stem small">' + esc(item.stem) + '</div>';
+    } else if (item.part >= 2 && item.part <= 4) {
+      body += audioCardHtml(item);
+      if (item.part === 2) body += '<div class="q-stem small">' + esc(item.stem) + '</div>';
+      else body += '<div class="q-stem">' + esc(item.stem) + '</div>';
+    } else {
+      if (item.passage) body += passageHtml(item);
+      body += '<div class="q-stem' + (item.part === 5 ? '' : '') + '">' + esc(item.stem) + '</div>';
+    }
+
+    if (item.part >= 5 && !revealed) {
+      const flagOn = !!session.flagged[i];
+      body += '<div class="row between" style="margin-bottom:10px"><span class="tiny muted">나중에 다시 볼 문항으로 표시해 둘 수 있어요</span>' +
+        '<button class="flag-btn' + (flagOn ? ' on' : '') + '" data-act="flag-toggle" aria-pressed="' + flagOn + '">' + ic('flag', 16) + (flagOn ? ' 표시됨' : ' 헷갈려요') + '</button></div>';
+    }
+
+    body += choicesHtml(item, { selected: selected, revealed: revealed, disabled: revealed, showTrap: true });
+
+    if (revealed) body += feedbackHtml(item, selected);
+
+    let footer = '';
+    if (revealed) {
+      const last = i === n - 1;
+      if (isMock) {
+        footer = '<button class="btn btn-primary btn-big" data-act="' + (last ? 'submit-mock' : 'next-q') + '">' + (last ? '결과 보기' : '다음 문제') + '</button>';
+      } else {
+        footer = '<button class="btn btn-primary btn-big" data-act="' + (last ? 'finish-quiz' : 'next-q') + '">' + (last ? '결과 보기' : '다음 문제') + '</button>';
+      }
+    } else if (batchMock) {
+      footer = '<button class="btn btn-ghost" data-act="prev-q"' + (i === 0 ? ' disabled' : '') + '>이전</button>' +
+        '<button class="btn btn-primary" data-act="' + (i === n - 1 ? 'submit-mock' : 'next-q') + '"' + (selected ? '' : ' disabled') + '>' + (i === n - 1 ? '제출하고 채점' : '다음 문제') + '</button>';
+    } else {
+      footer = '<div class="small muted" style="flex:1;text-align:center;padding:12px 0">보기를 선택하면 바로 채점하고 해설을 보여줘요.</div>';
+    }
+
+    document.getElementById('focus').innerHTML = '<div class="focus-inner">' +
+      '<div class="focus-bar"><button class="icon-btn" data-act="exit-session" aria-label="나가기">' + ic('left', 22) + '</button>' +
+      '<div class="focus-title">' + esc(session.title) + ' · ' + (i + 1) + '/' + n + '</div>' + timerHtml + '</div>' +
+      '<div class="progress-bar"><i style="' + barCss(pct) + '"></i></div>' +
+      '<div class="focus-body">' + body + '</div>' +
+      '<div class="focus-footer">' + footer + '</div>' +
+    '</div>';
+  }
+
+  function chooseAnswer(key) {
+    if (!session || session.done) return;
+    const i = session.idx, item = currentItem();
+    if (session.revealed[i]) return;
+    const isMock = session.kind === 'mock';
+    const batch = isMock && session.mock.reveal === 'batch';
+    if (batch) {
+      session.answers[i] = key;
+      renderFocus();
+      return;
+    }
+    stopSpeech();
+    const now = Date.now();
+    const timeSec = Math.max(0, Math.round((now - session.qStartAt) / 100) / 10);
+    session.answers[i] = key;
+    session.times[i] = timeSec;
+    session.revealed[i] = true;
+    const ok = key === item.answer;
+    if (ok) session.correctCount += 1;
+    session.xpEarned += recordAttempt(item, ok, timeSec, key, !!session.flagged[i]);
+    renderFocus();
+    updateTopbar();
+    setTimeout(function () {
+      const fb = document.querySelector('.feedback');
+      if (fb && fb.scrollIntoView) fb.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+    }, 60);
+  }
+
+  function nextQuestion() {
+    if (!session) return;
+    stopSpeech();
+    const i = session.idx, n = session.items.length, now = Date.now();
+    if (session.kind === 'mock' && session.mock.reveal === 'batch') {
+      if (session.times[i] == null) session.times[i] = Math.max(0, Math.round((now - session.qStartAt) / 100) / 10);
+    }
+    if (i >= n - 1) {
+      if (session.kind === 'mock') submitMock('manual');
+      else finishQuiz();
+      return;
+    }
+    session.idx = i + 1;
+    session.qStartAt = now;
+    audioState.scriptOpen = false;
+    renderFocus();
+    const f = document.getElementById('focus'); if (f) f.scrollTop = 0;
+  }
+  function prevQuestion() {
+    if (!session || session.idx <= 0) return;
+    stopSpeech();
+    session.idx -= 1;
+    session.qStartAt = Date.now();
+    audioState.scriptOpen = false;
+    renderFocus();
+    const f = document.getElementById('focus'); if (f) f.scrollTop = 0;
+  }
+
+  function finishQuiz() {
+    stopSpeech(); stopTick();
+    session.done = true;
+    renderFocus();
+  }
+
+  function renderQuizSummary() {
+    const n = session.items.length;
+    const correct = session.items.filter(function (it, i) { return session.answers[i] === it.answer; }).length;
+    const acc = n ? Math.round(correct / n * 100) : 0;
+    const est = S.estimateScore(profile);
+    const diff = est.total.score - (session.startScore || est.total.score);
+    const wrongCount = n - correct;
+    const dueNow = S.reviewDueSorted(profile, Date.now()).length;
+    document.getElementById('focus').innerHTML = '<div class="focus-inner">' +
+      '<div class="focus-bar"><button class="icon-btn" data-act="exit-session" aria-label="닫기">' + ic('x', 22) + '</button><div class="focus-title">' + esc(session.title) + ' 결과</div><div class="focus-timer"></div></div>' +
+      '<div class="focus-body">' +
+        '<section class="card summary-hero"><div class="small muted">' + esc(session.title) + '</div>' +
+          '<div class="big">' + correct + '<small>/ ' + n + ' 정답</small></div>' +
+          '<div class="sub">정답률 ' + acc + '% · 획득 XP ' + fmtNum(session.xpEarned) + '</div>' +
+          '<div class="result-grid">' +
+            '<div class="result-tile"><div class="k">예상 점수(비공식)</div><div class="v">' + (est.total.bandOnly ? est.total.low + '~' + est.total.high : est.total.score) + '</div></div>' +
+            '<div class="result-tile"><div class="k">점수 변화</div><div class="v">' + (diff >= 0 ? '+' : '') + diff + '</div></div>' +
+            '<div class="result-tile"><div class="k">오답</div><div class="v">' + wrongCount + '개</div></div>' +
+          '</div>' +
+          '<p class="small muted" style="margin:12px 0 0">' + (wrongCount ? '틀린 문항은 복습 큐에 들어갔어요. 오늘 복습할 오답 ' + dueNow + '개.' : '모두 맞혔어요! 멋져요.') + '</p>' +
+        '</section>' +
+        (session.bankSingle ? '' : '<p class="small muted" style="margin:14px 4px 0">추정 점수는 응답이 쌓일수록 범위가 좁아져요. 예상 점수는 공식 TOEIC 성적이 아닙니다.</p>') +
+      '</div>' +
+      '<div class="focus-footer"><button class="btn" data-act="' + (session.bankSingle ? 'go-bank' : 'go-home') + '">' + (session.bankSingle ? '문제은행으로' : '오늘로') + '</button>' +
+      (wrongCount ? '<button class="btn" data-act="go-review">오답노트</button>' : '') +
+      (session.bankSingle ? '' : '<button class="btn btn-primary" data-act="start-mini">한 세트 더</button>') + '</div>' +
+    '</div>';
+  }
+
+  /* ---- mock grading & result ---- */
+  function submitMock(reason) {
+    if (!session || session.kind !== 'mock' || session.mock.done) return;
+    stopSpeech();
+    const mock = session.mock;
+    mock.done = true;
+    mock.autoSubmitted = (reason === 'timeout');
+    const now = Date.now();
+    const immediate = mock.reveal === 'immediate';
+    session.items.forEach(function (it, i) {
+      const key = session.answers[i] || null;
+      const ok = key === it.answer;
+      const timeSec = session.times[i] != null ? session.times[i] : (it.timeTargetSec || 20);
+      if (!immediate) {
+        // batch: record all attempts now
+        if (ok) session.correctCount += 1;
+        session.xpEarned += recordAttempt(it, ok, timeSec, key, !!session.flagged[i]);
+      }
+    });
+    // completion bonus
+    session.xpEarned += addXP(30, '모의고사 완료');
+    daily.mockDone = (daily.mockDone || 0) + 1;
+    saveDaily();
+    checkQuests();
+    stopTick();
+    session.done = true;
+    session.result = buildMockResult();
+    // save summary history (keep latest 8)
+    const r = session.result;
+    mockHistory.unshift({ at: now, count: r.total, correct: r.correct, accuracy: r.accuracy, band: r.band, timeSpent: r.timeSpent, targetSec: r.targetSec, parts: r.parts, reveal: mock.reveal, timerOn: mock.timerOn });
+    saveMockHistory();
+    renderFocus();
+    const f = document.getElementById('focus'); if (f) f.scrollTop = 0;
+  }
+
+  function bandFromAccuracy(a) {
+    if (a >= 0.9) return '900~950+';
+    if (a >= 0.8) return '850~900';
+    if (a >= 0.7) return '750~850';
+    if (a >= 0.6) return '650~750';
+    if (a >= 0.5) return '550~650';
+    return '400~550';
+  }
+  function buildMockResult() {
+    const items = session.items;
+    const total = items.length;
+    let correct = 0, timeSpent = 0, targetSec = 0;
+    const byPart = {};
+    const wrong = [];
+    items.forEach(function (it, i) {
+      const key = session.answers[i] || null;
+      const ok = key === it.answer;
+      const time = session.times[i] != null ? session.times[i] : (it.timeTargetSec || 20);
+      timeSpent += time; targetSec += (it.timeTargetSec || 20);
+      if (ok) correct += 1;
+      if (!byPart[it.part]) byPart[it.part] = { total: 0, correct: 0 };
+      byPart[it.part].total += 1; if (ok) byPart[it.part].correct += 1;
+      if (!ok) wrong.push({ item: it, chosen: key });
+    });
+    const accuracy = total ? Math.round(correct / total * 100) : 0;
+    return { total: total, correct: correct, accuracy: accuracy, band: bandFromAccuracy(correct / Math.max(1, total)), timeSpent: Math.round(timeSpent), targetSec: targetSec, byPart: byPart, wrong: wrong, parts: session.meta.parts || [], xpEarned: session.xpEarned, autoSubmitted: session.mock.autoSubmitted, reveal: session.mock.reveal, timerOn: session.mock.timerOn };
+  }
+
+  function renderMockResult() {
+    const r = session.result;
+    const est = S.estimateScore(profile);
+    const diff = est.total.score - (session.startScore || est.total.score);
+    const partRows = Object.keys(r.byPart).sort(function (a, b) { return a - b; }).map(function (p) {
+      const s = r.byPart[p]; const pct = Math.round(s.correct / s.total * 100);
+      return '<div class="bar-row"><span class="lbl">' + partName(p) + '</span><span class="track"><i style="width:' + pct + '%"></i></span><span class="val">' + s.correct + '/' + s.total + '</span></div>';
+    }).join('');
+    const wrongHtml = r.wrong.length ? r.wrong.map(function (w) {
+      const it = w.item;
+      return '<div class="review-item">' +
+        '<div class="row wrap" style="gap:6px"><span class="part-badge">P' + it.part + '</span>' + stars(it.difficulty) + '<span class="tiny muted">' + esc(subLabel(it.subType)) + '</span></div>' +
+        (it.part === 1 ? '<img class="ri-photo" src="' + esc(it.image) + '" alt="' + esc(it.imageAlt || '') + '" loading="lazy">' : '') +
+        (it.part >= 2 && it.part <= 4 ? '<div class="tiny muted" style="margin-top:6px">전체 스크립트는 ' + esc(it.id) + ' 해설에서 확인하세요.</div>' : '') +
+        '<div class="ri-stem">' + esc(it.part === 1 ? '사진을 가장 잘 묘사한 문장을 고르시오.' : it.stem) + '</div>' +
+        '<div class="ri-ans"><span class="bad">내 답: ' + (w.chosen ? w.chosen + '. ' + esc((it.choices.find(function (c) { return c.key === w.chosen; }) || {}).text || '') : '선택 안 함') + '</span><span class="ok">정답: ' + it.answer + '. ' + esc((it.choices.find(function (c) { return c.key === it.answer; }) || {}).text || '') + '</span></div>' +
+        '<div class="small" style="margin-top:8px;font-weight:600">' + esc(it.answerReason || '') + '</div>' +
+        explanationBlockHtml(it, w.chosen) +
+      '</div>';
+    }).join('') : '<div class="empty">틀린 문항이 없어요. 완벽해요!</div>';
+
+    document.getElementById('focus').innerHTML = '<div class="focus-inner">' +
+      '<div class="focus-bar"><button class="icon-btn" data-act="exit-session" aria-label="닫기">' + ic('x', 22) + '</button><div class="focus-title">모의고사 결과</div><div class="focus-timer"></div></div>' +
+      '<div class="focus-body">' +
+        (r.autoSubmitted ? '<div class="notice-box" style="margin-bottom:10px">제한시간이 끝나 자동으로 제출했어요. 남은 문항은 오답 처리됐어요.</div>' : '') +
+        '<section class="card summary-hero">' +
+          '<div class="small muted">나만의 미니 모의고사 · ' + r.total + '문항</div>' +
+          '<div class="big">' + r.accuracy + '<small>% 정답</small></div>' +
+          '<div class="sub">' + r.correct + ' / ' + r.total + ' 정답 · 획득 XP ' + fmtNum(r.xpEarned) + '</div>' +
+          '<div class="result-grid">' +
+            '<div class="result-tile"><div class="k">추정 TOEIC 밴드(참고용)</div><div class="v" style="font-size:15px">' + r.band + '</div></div>' +
+            '<div class="result-tile"><div class="k">예상 점수(비공식)</div><div class="v" style="font-size:15px">' + (est.total.bandOnly ? est.total.low + '~' + est.total.high : est.total.score) + '</div></div>' +
+            '<div class="result-tile"><div class="k">점수 변화</div><div class="v">' + (diff >= 0 ? '+' : '') + diff + '</div></div>' +
+          '</div>' +
+          '<p class="tiny faint" style="margin:10px 0 0">밴드는 이번 모의고사 정답률 기준 참고용 추정이며 공식 TOEIC 성적이 아니에요. 표본이 작아 실제 점수와 차이가 클 수 있어요.</p>' +
+        '</section>' +
+
+        '<div class="section-head"><h2>시간</h2><span class="sub">소요 vs 제한(권장)</span></div>' +
+        '<section class="card">' +
+          '<div class="row between"><b style="font-size:20px">' + fmtSec(r.timeSpent) + '</b><span class="small muted">목표 ' + fmtSec(r.targetSec) + ' · ' + (r.timerOn ? '제한시간 ON' : '제한시간 OFF') + '</span></div>' +
+          '<div class="progress" style="margin-top:8px"><i style="' + barCss(Math.min(100, Math.round(r.timeSpent / Math.max(1, r.targetSec) * 100))) + '"></i></div>' +
+        '</section>' +
+
+        '<div class="section-head"><h2>파트별 정답률</h2></div>' +
+        '<section class="card">' + partRows + '</section>' +
+
+        '<div class="section-head"><h2>오답 문항 리뷰</h2><span class="sub">' + r.wrong.length + '문항</span></div>' +
+        wrongHtml +
+      '</div>' +
+      '<div class="focus-footer">' +
+        '<button class="btn" data-act="exit-session">테스트로</button>' +
+        '<button class="btn btn-primary" data-act="mock-again">같은 조건 다시 도전</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function mockAgain() {
+    if (session && session.kind === 'mock' && session.mock) ui.mock = JSON.parse(JSON.stringify(session.mock.cfg));
+    session = null; hideFocus(); renderView(); startMock();
+  }
+
+  /* ============================================================
+   *  11. BATTLES
+   * ============================================================ */
+  function exitBattle() {
+    stopSpeech(); clearInterval(battleTickHandle); battleTickHandle = null;
+    if (battle && !battle.result && battle.type === 'vocab') { /* abandoning a battle: no reward */ }
+    battle = null; hideFocus(); renderView();
+  }
+  function endBattleTo(sub) {
+    battle = null; hideFocus(); ui.rankSub = sub || 'battle'; setTab('rank');
+  }
+
+  function buildVocabQuestions() {
+    const picked = shuffle(WORDS, Math.random).slice(0, 10);
+    return picked.map(function (w) {
+      const choices = shuffle([w.meaning].concat(w.distractors), Math.random);
+      return { id: w.id, word: w.word, pos: w.pos, meaning: w.meaning, choices: choices, correctIndex: choices.indexOf(w.meaning) };
+    });
+  }
+
+  function startVocabBattle() {
+    stopSpeech();
+    const rv = rivalProfile();
+    const questions = buildVocabQuestions();
+    const acc = rv.acc;
+    const rng = Math.random;
+    const events = [];
+    let t = 0, rCombo = 0, rScore = 0;
+    for (let i = 0; i < questions.length; i++) {
+      const rt = 1.1 + rng() * 3.4;
+      t += rt;
+      const correct = rng() < acc;
+      let pts = 0;
+      if (correct) {
+        rCombo += 1;
+        const speed = Math.round(Math.max(0, 1 - rt / 10) * 50);
+        const combo = Math.min(100, (rCombo - 1) * 20);
+        pts = 100 + speed + combo;
+      } else rCombo = 0;
+      rScore += pts;
+      events.push({ t: t, pts: pts, correct: correct });
+    }
+    const now = Date.now();
+    battle = {
+      type: 'vocab', step: 'run', questions: questions, idx: 0, score: 0, rivalScore: 0, rivalName: rv.name, rivalLabel: rv.label, rivalRating: rv.rating,
+      combo: 0, maxCombo: 0, correctCount: 0, wrongWords: [], locked: false,
+      startAt: now, endsAt: now + 60000, qStartAt: now, lastAnswerAt: null,
+      rivalEvents: events, rivalApplied: 0, rivalFinal: null, rivalEndTime: t,
+      feedback: null, result: null, xpGained: 0, timeUsed: 0
+    };
+    showFocus(); renderBattleFocus(); startBattleTick();
+  }
+
+  function startBattleTick() {
+    clearInterval(battleTickHandle);
+    battleTickHandle = setInterval(function () {
+      if (!battle || battle.type !== 'vocab' || battle.step !== 'run') return;
+      onVocabTick();
+    }, 100);
+  }
+
+  function onVocabTick() {
+    const now = Date.now();
+    const elapsed = (now - battle.startAt) / 1000;
+    const left = Math.max(0, 60 - elapsed);
+    // apply rival events up to elapsed
+    while (battle.rivalApplied < battle.rivalEvents.length && battle.rivalEvents[battle.rivalApplied].t <= elapsed) {
+      battle.rivalScore += battle.rivalEvents[battle.rivalApplied].pts;
+      battle.rivalApplied += 1;
+    }
+    const bar = document.getElementById('battleBar');
+    if (bar) { bar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, left / 60)).toFixed(4) + ')'; bar.parentElement.classList.toggle('low', left <= 10); }
+    const tm = document.getElementById('battleTimerText');
+    if (tm) tm.textContent = '남은 ' + fmtSec(Math.ceil(left));
+    const rs = document.getElementById('rivalScore');
+    if (rs) rs.textContent = battle.rivalScore;
+    if (left <= 0) endVocabBattle('time');
+  }
+
+  function renderBattleFocus() {
+    if (!battle) return;
+    if (battle.type === 'vocab') {
+      if (battle.step === 'result') renderVocabResult();
+      else renderVocabRun();
+    } else {
+      if (battle.step === 'result') renderMiniBattleResult();
+      else renderMiniBattleRun();
+    }
+  }
+
+  function renderVocabRun() {
+    const q = battle.questions[battle.idx];
+    const now = Date.now();
+    const left = Math.max(0, 60 - (now - battle.startAt) / 1000);
+    const locked = battle.locked;
+    let choicesHtml = q.choices.map(function (c, i) {
+      let cls = 'vchoice';
+      if (locked) {
+        if (i === q.correctIndex) cls += ' correct';
+        else if (i === battle.lastPick) cls += ' wrong';
+        else cls += ' dim';
+      }
+      return '<button class="' + cls + '" data-act="vocab-answer" data-id="' + i + '"' + (locked ? ' disabled' : '') + '>' + esc(c) + '</button>';
+    }).join('');
+    const fb = battle.feedback;
+    document.getElementById('focus').innerHTML = '<div class="focus-inner">' +
+      '<div class="focus-bar"><button class="icon-btn" data-act="exit-session" aria-label="나가기">' + ic('left', 22) + '</button><div class="focus-title">단어 스피드 대결 · ' + (battle.idx + 1) + '/10</div><div class="focus-timer" id="battleTimerText">남은 ' + fmtSec(Math.ceil(left)) + '</div></div>' +
+      '<div class="battle-hud">' +
+        '<div class="battle-side"><span class="who">나</span><span class="sc" id="myScore">' + battle.score + '</span></div>' +
+        '<span class="battle-vs">VS</span>' +
+        '<div class="battle-side right"><span class="who">' + esc(battle.rivalName) + ' · AI 데모</span><span class="sc" id="rivalScore">' + battle.rivalScore + '</span></div>' +
+      '</div>' +
+      '<div class="battle-timer' + (left <= 10 ? ' low' : '') + '"><i id="battleBar" style="' + barCss(Math.min(100, left / 60 * 100)) + '"></i></div>' +
+      '<div class="focus-body">' +
+        '<div class="word-big"><div class="w">' + esc(q.word) + '</div><div class="p">' + esc(q.pos) + ' · 뜻을 고르세요 · AI 라이벌 데모</div></div>' +
+        '<div class="vocab-choices">' + choicesHtml + '</div>' +
+        '<div class="feedback-line ' + (fb ? (fb.ok ? 'ok' : 'bad') : '') + '">' + (fb ? esc(fb.text) : '') + '</div>' +
+        '<div class="row between" style="margin-top:8px"><span class="tiny muted">콤보 ' + battle.combo + ' · 최대 콤보 ' + battle.maxCombo + '</span><span class="tiny muted">정답 100 + 스피드 최대 50 + 콤보</span></div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function answerVocab(i) {
+    if (!battle || battle.type !== 'vocab' || battle.step !== 'run' || battle.locked) return;
+    const q = battle.questions[battle.idx];
+    const now = Date.now();
+    const rt = (now - battle.qStartAt) / 1000;
+    battle.lastPick = i;
+    const ok = i === q.correctIndex;
+    battle.locked = true;
+    if (ok) {
+      battle.combo += 1;
+      battle.maxCombo = Math.max(battle.maxCombo, battle.combo);
+      const speed = Math.round(Math.max(0, 1 - rt / 10) * 50);
+      const combo = Math.min(100, (battle.combo - 1) * 20);
+      const pts = 100 + speed + combo;
+      battle.score += pts;
+      battle.correctCount += 1;
+      battle.feedback = { ok: true, text: '+' + pts + '점' + (combo ? ' (스피드 +' + speed + ' · 콤보 +' + combo + ')' : ' (스피드 +' + speed + ')') };
+    } else {
+      battle.combo = 0;
+      battle.wrongWords.push(q);
+      battle.feedback = { ok: false, text: '오답 · 정답: ' + q.meaning };
+    }
+    battle.lastAnswerAt = now;
+    // vocab stats
+    const st = vocabStats[q.id] || { seen: 0, correct: 0 };
+    st.seen += 1; if (ok) st.correct += 1; vocabStats[q.id] = st; saveVocabStats();
+    if (!ok) { vocabWrong.add(q.id); saveVocabWrong(); }
+    renderBattleFocus();
+    const idxAtAnswer = battle.idx;
+    const bRef = battle;
+    setTimeout(function () {
+      if (!battle || battle !== bRef || battle.type !== 'vocab' || battle.step !== 'run') return;
+      if (battle.idx !== idxAtAnswer) return;
+      if (battle.idx >= battle.questions.length - 1) { endVocabBattle('done'); return; }
+      battle.idx += 1;
+      battle.locked = false;
+      battle.feedback = null;
+      battle.qStartAt = Date.now();
+      renderBattleFocus();
+    }, 700);
+  }
+
+  function endVocabBattle(reason) {
+    if (!battle || battle.type !== 'vocab' || battle.step === 'result') return;
+    clearInterval(battleTickHandle); battleTickHandle = null;
+    // fast-forward remaining rival events
+    while (battle.rivalApplied < battle.rivalEvents.length) {
+      battle.rivalScore += battle.rivalEvents[battle.rivalApplied].pts; battle.rivalApplied += 1;
+    }
+    battle.rivalFinal = battle.rivalScore;
+    battle.timeUsed = reason === 'time' ? 60 : Math.min(60, Math.round((Date.now() - battle.startAt) / 1000));
+    let outcome;
+    if (battle.score > battle.rivalScore) outcome = 'win';
+    else if (battle.score < battle.rivalScore) outcome = 'loss';
+    else outcome = battle.timeUsed <= battle.rivalEndTime ? 'win' : 'loss';
+    const rv = rivalProfile();
+    const elo = S.battleElo(game.rating || 1000, battle.rivalRating, outcome === 'win' ? 1 : 0, game.battleGames || 0);
+    game.rating = elo.rating; game.battleGames = (game.battleGames || 0) + 1;
+    if (outcome === 'win') { game.wins = (game.wins || 0) + 1; game.winStreak = (game.winStreak || 0) + 1; game.bestWinStreak = Math.max(game.bestWinStreak || 0, game.winStreak); }
+    else { game.losses = (game.losses || 0) + 1; game.winStreak = 0; }
+    saveGame();
+    const xp = outcome === 'win' ? 60 : outcome === 'loss' ? 15 : 35;
+    battle.xpGained = addXP(xp, '단어 스피드 대결');
+    daily.battleDone = (daily.battleDone || 0) + 1; daily.speedBattleDone = (daily.speedBattleDone || 0) + 1; saveDaily();
+    markDailyActive(); checkQuests();
+    battle.result = { outcome: outcome, reason: reason, elo: elo, xp: xp };
+    battle.step = 'result';
+    renderBattleFocus();
+    const f = document.getElementById('focus'); if (f) f.scrollTop = 0;
+  }
+
+  function renderVocabResult() {
+    const r = battle.result;
+    const label = r.outcome === 'win' ? '승리' : r.outcome === 'loss' ? '패배' : '무승부';
+    const wrongHtml = battle.wrongWords.length ? '<div class="section-head"><h2>틀린 단어</h2><span class="sub">단어장에 자동 추가됨</span></div><section class="card">' +
+      battle.wrongWords.map(function (w) { return '<div class="row between" style="min-height:40px"><span><b>' + esc(w.word) + '</b> <span class="small muted">' + esc(w.pos) + '</span></span><span class="small muted">' + esc(w.meaning) + '</span></div>'; }).join('') + '</section>' : '';
+    document.getElementById('focus').innerHTML = '<div class="focus-inner">' +
+      '<div class="focus-bar"><button class="icon-btn" data-act="exit-session" aria-label="닫기">' + ic('x', 22) + '</button><div class="focus-title">단어 스피드 대결 결과</div><div class="focus-timer"></div></div>' +
+      '<div class="focus-body">' +
+        '<section class="card">' +
+          '<div class="outcome"><div class="o ' + r.outcome + '">' + label + '</div><div class="small muted">' + (r.reason === 'time' ? '60초 종료 · ' : '10문제 완료 · ') + 'AI 라이벌 데모와의 대결</div></div>' +
+          '<div class="battle-hud" style="margin-top:12px;margin-bottom:0"><div class="battle-side"><span class="who">나</span><span class="sc">' + battle.score + '</span></div><span class="battle-vs">VS</span><div class="battle-side right"><span class="who">' + esc(battle.rivalName) + '</span><span class="sc">' + battle.rivalScore + '</span></div></div>' +
+          '<div class="result-grid">' +
+            '<div class="result-tile"><div class="k">정답</div><div class="v">' + battle.correctCount + ' / 10</div></div>' +
+            '<div class="result-tile"><div class="k">최대 콤보</div><div class="v">' + battle.maxCombo + '</div></div>' +
+            '<div class="result-tile"><div class="k">Elo 변화</div><div class="v">' + (r.elo.delta >= 0 ? '+' : '') + r.elo.delta + '</div></div>' +
+          '</div>' +
+          '<p class="small muted" style="margin:10px 0 0">획득 XP +' + r.xp + ' · 현재 Elo ' + game.rating + ' (K=' + r.elo.K + ') · 정답 100 + 스피드 + 콤보 규칙</p>' +
+        '</section>' +
+        wrongHtml +
+      '</div>' +
+      '<div class="focus-footer"><button class="btn" data-act="battle-to-rank" data-id="week">주간 리그 보기</button><button class="btn btn-primary" data-act="battle-vocab-start">다시 대결</button></div>' +
+    '</div>';
+  }
+
+  /* ---- mini quiz 1:1 ---- */
+  function startMiniBattle() {
+    stopSpeech();
+    const rv = rivalProfile();
+    const res = S.buildMockTest(ITEMS, profile, { count: 5, parts: [5], band: 'auto' }, Math.random);
+    const items = res.items.map(function (it) { return Object.assign({}, it, { selectionReason: '1:1 대결' }); });
+    if (!items.length) { toast('대결 문항이 없어요.'); return; }
+    const rivalResults = items.map(function () { return Math.random() < rv.acc; });
+    const rivalTimes = items.map(function () { return 3 + Math.random() * 9; });
+    const now = Date.now();
+    battle = {
+      type: 'mini', step: 'run', items: items, idx: 0, answers: new Array(items.length).fill(null), revealed: new Array(items.length).fill(false),
+      times: new Array(items.length).fill(null), qStartAt: now, qDeadline: now + 15000,
+      myCorrect: 0, rivalCorrect: 0, rivalResults: rivalResults, rivalTimes: rivalTimes,
+      rivalName: rv.name, rivalLabel: rv.label, rivalRating: rv.rating,
+      result: null, xpGained: 0, feedback: null, timedOut: false
+    };
+    showFocus(); renderBattleFocus(); startMiniBattleTick();
+  }
+  function startMiniBattleTick() {
+    clearInterval(battleTickHandle);
+    battleTickHandle = setInterval(function () {
+      if (!battle || battle.type !== 'mini' || battle.step !== 'run' || battle.revealed[battle.idx]) return;
+      const left = Math.max(0, (battle.qDeadline - Date.now()) / 1000);
+      const tm = document.getElementById('battleTimerText');
+      if (tm) tm.textContent = '남은 ' + fmtSec(Math.ceil(left));
+      if (left <= 0) timeOutMiniQuestion();
+    }, 200);
+  }
+  function timeOutMiniQuestion() {
+    if (!battle || battle.type !== 'mini' || battle.step !== 'run' || battle.revealed[battle.idx]) return;
+    const i = battle.idx, it = battle.items[i];
+    if (battle.answers[i] == null) {
+      battle.times[i] = 15;
+      battle.revealed[i] = true;
+      battle.timedOut = true;
+      battle.feedback = { timedOut: true };
+      // rival result shown on next render
+      if (battle.rivalResults[i]) battle.rivalCorrectVisible = (battle.rivalCorrectVisible || 0) + 1;
+      recordAttempt(it, false, 15, null, false);
+      renderBattleFocus();
+    }
+  }
+
+  function renderMiniBattleRun() {
+    const i = battle.idx, item = battle.items[i], n = battle.items.length;
+    const revealed = !!battle.revealed[i];
+    const selected = battle.answers[i];
+    const left = Math.max(0, (battle.qDeadline - Date.now()) / 1000);
+    let body = questionMetaHtml(item, '1:1 대결');
+    if (item.part === 1) body += '<img class="photo" src="' + esc(item.image) + '" alt="' + esc(item.imageAlt || '') + '">';
+    else if (item.part >= 2 && item.part <= 4) body += audioCardHtml(item);
+    if (!(item.part >= 2 && item.part <= 4)) body += '<div class="q-stem">' + esc(item.stem) + '</div>';
+    body += choicesHtml(item, { selected: selected, revealed: revealed, disabled: revealed, showTrap: false, act: 'mini-choose' });
+    if (revealed) {
+      const ok = selected === item.answer;
+      const rivalOk = battle.rivalResults[i];
+      body += '<div class="feedback"><div class="fb-head"><span class="state-tag ' + (ok ? 'ok' : 'bad') + '">' + (battle.timedOut ? '시간 초과' : ok ? ic('check', 14) + ' 정답' : ic('x', 14) + ' 오답') + '</span><span class="fb-answer">정답 ' + item.answer + '. ' + esc((item.choices.find(function (c) { return c.key === item.answer; }) || {}).text || '') + '</span></div>' +
+        '<div class="fb-reason">' + esc(item.answerReason || '') + '</div>' +
+        '<div class="row wrap" style="gap:8px;margin-top:10px"><span class="pill ' + (rivalOk ? 'reason-ok' : 'reason-anchor') + '">라이벌 ' + (rivalOk ? '정답' : '오답') + '</span><span class="pill reason-anchor">내 누적 ' + battle.myCorrect + ' · 라이벌 ' + (battle.rivalCorrect + (rivalOk ? 1 : 0)) + '</span></div>' +
+        '</div>';
+    }
+    const footer = revealed
+      ? '<button class="btn btn-primary btn-big" data-act="mini-next">' + (i === n - 1 ? '결과 보기' : '다음 문제') + '</button>'
+      : '<div class="small muted" style="flex:1;text-align:center;padding:12px 0">15초 안에 보기를 고르세요. 라이벌도 같은 문제를 풀고 있어요.</div>';
+    document.getElementById('focus').innerHTML = '<div class="focus-inner">' +
+      '<div class="focus-bar"><button class="icon-btn" data-act="exit-session" aria-label="나가기">' + ic('left', 22) + '</button><div class="focus-title">미니 퀴즈 1:1 · ' + (i + 1) + '/' + n + '</div><div class="focus-timer" id="battleTimerText">' + (revealed ? '' : '남은 ' + fmtSec(Math.ceil(left))) + '</div></div>' +
+      '<div class="battle-hud">' +
+        '<div class="battle-side"><span class="who">나</span><span class="sc">' + battle.myCorrect + '</span></div>' +
+        '<span class="battle-vs">VS</span>' +
+        '<div class="battle-side right"><span class="who">' + esc(battle.rivalName) + ' · AI 데모</span><span class="sc">' + (battle.rivalCorrect + (revealed && battle.rivalResults[i] ? 1 : 0)) + '</span></div>' +
+      '</div>' +
+      '<div class="battle-timer' + (!revealed && left <= 5 ? ' low' : '') + '"><i id="battleBar" style="' + barCss(revealed ? 0 : (left / 15 * 100)) + '"></i></div>' +
+      '<div class="focus-body">' + body + '</div>' +
+      '<div class="focus-footer">' + footer + '</div>' +
+    '</div>';
+  }
+
+  function miniBattleChoose(key) {
+    if (!battle || battle.type !== 'mini' || battle.step !== 'run') return;
+    const i = battle.idx, item = battle.items[i];
+    if (battle.revealed[i]) return;
+    stopSpeech();
+    const now = Date.now();
+    const timeSec = Math.max(0, Math.round((now - battle.qStartAt) / 100) / 10);
+    battle.answers[i] = key; battle.times[i] = timeSec; battle.revealed[i] = true;
+    const ok = key === item.answer;
+    if (ok) battle.myCorrect += 1;
+    recordAttempt(item, ok, timeSec, key, false);
+    renderBattleFocus();
+  }
+  function miniBattleNext() {
+    if (!battle || battle.type !== 'mini' || battle.step !== 'run') return;
+    stopSpeech();
+    const i = battle.idx, n = battle.items.length;
+    if (battle.revealed[i] && battle.rivalResults[i]) battle.rivalCorrect += 1;
+    if (i >= n - 1) { finishMiniBattle(); return; }
+    battle.idx = i + 1;
+    battle.qStartAt = Date.now(); battle.qDeadline = Date.now() + 15000; battle.timedOut = false;
+    audioState.scriptOpen = false;
+    renderBattleFocus();
+    const f = document.getElementById('focus'); if (f) f.scrollTop = 0;
+  }
+  function finishMiniBattle() {
+    clearInterval(battleTickHandle); battleTickHandle = null;
+    const my = battle.myCorrect, rival = battle.rivalCorrect;
+    let outcome = my > rival ? 'win' : my < rival ? 'loss' : 'draw';
+    const elo = S.battleElo(game.rating || 1000, battle.rivalRating, outcome === 'win' ? 1 : outcome === 'draw' ? 0.5 : 0, game.battleGames || 0);
+    game.rating = elo.rating; game.battleGames = (game.battleGames || 0) + 1;
+    if (outcome === 'win') { game.wins = (game.wins || 0) + 1; game.winStreak = (game.winStreak || 0) + 1; game.bestWinStreak = Math.max(game.bestWinStreak || 0, game.winStreak); }
+    else if (outcome === 'loss') { game.losses = (game.losses || 0) + 1; game.winStreak = 0; }
+    else { game.draws = (game.draws || 0) + 1; game.winStreak = 0; }
+    saveGame();
+    const xp = outcome === 'win' ? 50 : outcome === 'draw' ? 25 : 10;
+    battle.xpGained = addXP(xp, '미니 퀴즈 1:1');
+    daily.battleDone = (daily.battleDone || 0) + 1; saveDaily();
+    markDailyActive(); checkQuests();
+    battle.result = { outcome: outcome, elo: elo, xp: xp };
+    battle.step = 'result';
+    renderBattleFocus();
+    const f = document.getElementById('focus'); if (f) f.scrollTop = 0;
+  }
+  function renderMiniBattleResult() {
+    const r = battle.result;
+    const label = r.outcome === 'win' ? '승리' : r.outcome === 'loss' ? '패배' : '무승부';
+    const rows = battle.items.map(function (it, i) {
+      const mine = battle.answers[i] === it.answer;
+      const riv = battle.rivalResults[i];
+      return '<div class="compare-row"><span class="q">' + (i + 1) + '. ' + esc(it.stem.length > 42 ? it.stem.slice(0, 42) + '…' : it.stem) + '</span>' +
+        '<span class="mark ' + (mine ? 'ok' : 'bad') + '" title="내 결과">' + (mine ? '✓' : '✗') + '</span>' +
+        '<span class="mark ' + (riv ? 'ok' : 'bad') + '" title="라이벌 결과">' + (riv ? '✓' : '✗') + '</span></div>';
+    }).join('');
+    const wrong = battle.items.filter(function (it, i) { return battle.answers[i] !== it.answer; });
+    document.getElementById('focus').innerHTML = '<div class="focus-inner">' +
+      '<div class="focus-bar"><button class="icon-btn" data-act="exit-session" aria-label="닫기">' + ic('x', 22) + '</button><div class="focus-title">미니 퀴즈 1:1 결과</div><div class="focus-timer"></div></div>' +
+      '<div class="focus-body">' +
+        '<section class="card">' +
+          '<div class="outcome"><div class="o ' + r.outcome + '">' + label + '</div><div class="small muted">5문항 동일 세트 · AI 라이벌 데모와의 대결</div></div>' +
+          '<div class="battle-hud" style="margin-top:12px;margin-bottom:0"><div class="battle-side"><span class="who">나</span><span class="sc">' + battle.myCorrect + '</span></div><span class="battle-vs">VS</span><div class="battle-side right"><span class="who">' + esc(battle.rivalName) + '</span><span class="sc">' + battle.rivalCorrect + '</span></div></div>' +
+          '<div class="result-grid">' +
+            '<div class="result-tile"><div class="k">정답</div><div class="v">' + battle.myCorrect + ' / 5</div></div>' +
+            '<div class="result-tile"><div class="k">Elo 변화</div><div class="v">' + (r.elo.delta >= 0 ? '+' : '') + r.elo.delta + '</div></div>' +
+            '<div class="result-tile"><div class="k">획득 XP</div><div class="v">+' + r.xp + '</div></div>' +
+          '</div>' +
+          '<p class="small muted" style="margin:10px 0 0">현재 Elo ' + game.rating + ' (K=' + r.elo.K + ') · 정답 수가 같으면 무승부 · 토익 예상 점수와 별도 관리</p>' +
+        '</section>' +
+        '<div class="section-head"><h2>문항별 비교</h2><span class="sub">내 결과 · 라이벌 결과</span></div>' +
+        '<section class="card">' + rows + '</section>' +
+        (wrong.length ? '<div class="section-head"><h2>틀린 문항</h2></div>' + wrong.map(function (it) {
+          const chosen = battle.answers[battle.items.indexOf(it)];
+          return '<div class="review-item" style="margin-top:8px"><div class="ri-stem">' + esc(it.stem) + '</div>' +
+            '<div class="ri-ans"><span class="bad">내 답: ' + (chosen || '시간 초과') + '</span><span class="ok">정답: ' + it.answer + '. ' + esc((it.choices.find(function (c) { return c.key === it.answer; }) || {}).text || '') + '</span></div>' +
+            '<div class="small" style="margin-top:6px">' + esc(it.answerReason || '') + '</div>' + explanationBlockHtml(it, chosen) + '</div>';
+        }).join('') : '') +
+      '</div>' +
+      '<div class="focus-footer"><button class="btn" data-act="battle-to-rank" data-id="week">주간 리그 보기</button><button class="btn btn-primary" data-act="battle-mini-start">다시 대결</button></div>' +
+    '</div>';
+  }
+
+  /* ============================================================
+   *  12. reset
+   * ============================================================ */
+  function openResetSheet() {
+    openSheet({
+      title: '학습 기록을 초기화할까요?',
+      body: 'XP·푼 문항·유형 숙련도·복습 대기열·북마크·단어장 북마크·모의고사 기록이 이 기기에서 모두 삭제됩니다.\n되돌릴 수 없어요.',
+      cancelLabel: '취소', confirmLabel: '초기화', danger: true,
+      onConfirm: function () {
+        [LS.profile, LS.game, LS.daily, LS.bookmarks, LS.vocabBm, LS.vocabStats, LS.vocabWrong, LS.mockHistory].forEach(lsRemove);
+        profile = S.createProfile({ now: Date.now() });
+        game = defaultGame();
+        daily = defaultDaily();
+        bookmarks = new Set(); vocabBookmarks = new Set(); vocabStats = {}; vocabWrong = new Set(); mockHistory = [];
+        session = null; battle = null; stopSpeech(); stopTick(); clearInterval(battleTickHandle);
+        toast('기록을 초기화했어요.');
+        ui.tab = 'home'; sessionStorage.setItem('toeic_v1_tab', 'home');
+        renderTabbar(); renderView(); window.scrollTo(0, 0);
+      }
+    });
+  }
+
+  /* ============================================================
+   *  13. timers
+   * ============================================================ */
+  function onTick() {
+    if (!session) return;
+    const el = document.getElementById('focusTimer');
+    if (session.done) return;
+    if (session.kind === 'mock') {
+      if (session.mock.timerOn && !session.mock.done) {
+        const left = Math.max(0, session.mock.deadlineAt - Date.now());
+        if (el) { el.textContent = '남은 ' + fmtSec(Math.ceil(left / 1000)); el.classList.toggle('warn', left <= 30000); }
+        const bar = document.getElementById('mockTimeBar');
+        if (bar) bar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, left / (session.mock.timeLimitSec * 1000))).toFixed(4) + ')';
+        if (left <= 0 && !session.mock.done) submitMock('timeout');
+      } else if (!session.mock.done) {
+        if (el) el.textContent = fmtSec(Math.floor((Date.now() - session.startAt) / 1000));
+      }
+    } else if (!session.done) {
+      const it = currentItem();
+      if (el && it) el.textContent = fmtSec(Math.floor((Date.now() - session.qStartAt) / 1000)) + ' / 권장 ' + it.timeTargetSec + 's';
+    }
+  }
+
+  /* ============================================================
+   *  14. global event handling
+   * ============================================================ */
+  document.addEventListener('click', function (e) {
+    const el = e.target.closest('[data-act]');
+    if (!el || el.disabled) return;
+    const act = el.dataset.act;
+    const id = el.dataset.id || '';
+    const arg = el.dataset.arg || '';
+    switch (act) {
+      /* tabs */
+      case 'tab': setTab(id); break;
+      case 'test-sub': ui.testSub = id; renderView(); break;
+      case 'review-sub': ui.reviewSub = id; renderView(); break;
+      case 'rank-sub': ui.rankSub = id; renderView(); break;
+      case 'skill-metric': ui.skillMetric = id; renderView(); break;
+      case 'go-battle': ui.rankSub = 'battle'; setTab('rank'); break;
+      case 'go-home': session = null; hideFocus(); setTab('home'); break;
+      case 'go-bank': session = null; hideFocus(); ui.testSub = 'bank'; setTab('test'); break;
+      case 'go-review': session = null; hideFocus(); ui.reviewSub = 'wrong'; setTab('review'); break;
+      case 'sheet-cancel': closeSheet(); break;
+      case 'sheet-confirm': { const fn = sheetAction; closeSheet(); if (fn) fn(); break; }
+
+      /* home quick starts */
+      case 'start-mini': startMini(); break;
+      case 'start-weak': startWeak(); break;
+      case 'start-review': startReview(); break;
+      case 'review-start': startReview(); break;
+      case 'start-part': startPart(Number(id)); break;
+      case 'start-weak-tag': startWeakTag(id); break;
+      case 'solve-item': startItem(id); break;
+      case 'toggle-bookmark': if (bookmarks.has(id)) bookmarks.delete(id); else bookmarks.add(id); saveBookmarks(); if (ui.tab === 'test' && ui.testSub === 'bank') { const l = document.getElementById('bank-list'); if (l) l.innerHTML = bankListHtml(); } else renderView(); break;
+
+      /* mock builder */
+      case 'mock-count': ui.mock.count = Number(id); renderView(); break;
+      case 'mock-scope': ui.mock.parts = id === 'all' ? [1, 2, 3, 4, 5, 6, 7] : id === 'lc' ? [1, 2, 3, 4] : [5, 6, 7]; renderView(); break;
+      case 'mock-part': {
+        const p = Number(id); const arr = ui.mock.parts.slice(); const i = arr.indexOf(p);
+        if (i >= 0) { if (arr.length > 1) arr.splice(i, 1); else toast('최소 한 파트는 선택해야 해요.'); }
+        else arr.push(p);
+        ui.mock.parts = arr.sort(function (a, b) { return a - b; }); renderView(); break;
+      }
+      case 'mock-band': ui.mock.band = id; renderView(); break;
+      case 'mock-timer': ui.mock.timer = !ui.mock.timer; renderView(); break;
+      case 'mock-reveal': ui.mock.reveal = id; renderView(); break;
+      case 'mock-start': startMock(); break;
+      case 'mock-again': mockAgain(); break;
+
+      /* bank */
+      case 'bank-part': ui.bankPart = id; renderView(); break;
+      case 'bank-diff': ui.bankDiff = id; renderView(); break;
+      case 'bank-bm-only': ui.bankBookmarkOnly = !ui.bankBookmarkOnly; renderView(); break;
+      case 'bank-reset': ui.bankPart = 'all'; ui.bankDiff = 'all'; ui.bankQuery = ''; ui.bankBookmarkOnly = false; renderView(); break;
+
+      /* vocab */
+      case 'flip-vocab': {
+        if (ui.flipped[id]) delete ui.flipped[id]; else ui.flipped[id] = true;
+        const card = el.closest('.vocab-wrap') ? el.closest('.vocab-wrap').querySelector('.vocab-card') : el;
+        if (card) {
+          const w = WORDS.find(function (x) { return x.id === id; });
+          card.classList.toggle('flipped', !!ui.flipped[id]);
+          card.setAttribute('aria-pressed', ui.flipped[id] ? 'true' : 'false');
+          card.innerHTML = vocabCardInner(w, !!ui.flipped[id]);
+        }
+        break;
+      }
+      case 'toggle-vocab-bookmark': if (vocabBookmarks.has(id)) vocabBookmarks.delete(id); else vocabBookmarks.add(id); saveVocabBookmarks(); { const l = document.getElementById('vocab-list'); if (l) l.innerHTML = vocabListHtml(); else renderView(); } break;
+      case 'vocab-bm-only': ui.vocabBookmarkOnly = !ui.vocabBookmarkOnly; renderView(); break;
+      case 'vocab-reset': ui.vocabQuery = ''; ui.vocabBookmarkOnly = false; renderView(); break;
+
+      /* records */
+      case 'reset-open': openResetSheet(); break;
+
+      /* focus quiz */
+      case 'exit-session': exitRequest(); break;
+      case 'choose': chooseAnswer(id); break;
+      case 'next-q': nextQuestion(); break;
+      case 'prev-q': prevQuestion(); break;
+      case 'finish-quiz': finishQuiz(); break;
+      case 'submit-mock': submitMock('manual'); break;
+      case 'flag-toggle': if (session) { session.flagged[session.idx] = !session.flagged[session.idx]; renderFocus(); } break;
+      case 'audio-play': {
+        if (!session) break;
+        const it = session.items[session.idx];
+        if (it.audioUrl) {
+          const a = document.getElementById('lcAudio');
+          if (audioState.playing && audioState.itemId === it.id) { stopSpeech(); updateAudioDom(); }
+          else if (a) { try { a.currentTime = 0; a.playbackRate = audioState.speed; a.play(); audioState.playing = true; audioState.itemId = it.id; updateAudioDom(); } catch (e) { toast('MP3를 재생할 수 없어요.'); } }
+        } else if (audioState.playing && audioState.itemId === it.id) { stopSpeech(); updateAudioDom(); }
+        else speakItem(it);
+        break;
+      }
+      case 'audio-speed': audioState.speed = Number(arg); if (session) { const it = session.items[session.idx]; const a = document.getElementById('lcAudio'); if (it.audioUrl && a) { a.playbackRate = audioState.speed; updateAudioDom(); } else if (audioState.playing) { stopSpeech(); speakItem(it); } else updateAudioDom(); } break;
+      case 'toggle-script': audioState.scriptOpen = !audioState.scriptOpen; updateAudioDom(); break;
+
+      /* battles */
+      case 'battle-vocab-start': startVocabBattle(); break;
+      case 'vocab-answer': answerVocab(Number(id)); break;
+      case 'battle-mini-start': startMiniBattle(); break;
+      case 'mini-choose': miniBattleChoose(id); break;
+      case 'mini-next': miniBattleNext(); break;
+      case 'battle-to-rank': endBattleTo(id || 'week'); break;
+
+      default: break;
+    }
+  });
+
+  document.addEventListener('input', function (e) {
+    const el = e.target.closest('[data-field]');
+    if (!el) return;
+    const f = el.dataset.field;
+    if (f === 'bank-search') {
+      ui.bankQuery = el.value;
+      const l = document.getElementById('bank-list'); if (l) l.innerHTML = bankListHtml();
+    } else if (f === 'vocab-search') {
+      ui.vocabQuery = el.value;
+      const l = document.getElementById('vocab-list'); if (l) l.innerHTML = vocabListHtml();
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !document.getElementById('sheet').classList.contains('hidden')) closeSheet();
+  });
+
+  // <audio id="lcAudio"> ended (when an item carries audioUrl for Azure-generated MP3)
+  document.addEventListener('ended', function (e) {
+    if (e.target && e.target.id === 'lcAudio') { audioState.playing = false; audioState.itemId = null; updateAudioDom(); }
+  }, true);
+
+  /* vocab card inner renderer (used for flip without full render) */
+  function vocabCardInner(w, flipped) {
+    if (flipped) return '<div class="vocab-top"><div class="vocab-meaning">' + esc(w.meaning) + '</div></div><div class="vocab-ex">' + esc(w.example) + '</div><div class="vocab-ex-ko">' + esc(w.exampleKo) + '</div>';
+    const wrong = vocabWrong.has(w.id);
+    return '<div class="vocab-top"><div class="vocab-word">' + esc(w.word) + '</div><div class="vocab-pos">' + esc(w.pos) + ' · Lv.' + w.level + ' · ' + esc(w.topic) + '</div></div><div class="vocab-front-hint">탭해서 뜻 보기' + (wrong ? ' · 대결에서 틀린 단어' : '') + '</div>';
+  }
+  /* ============================================================
+   *  15. init
+   * ============================================================ */
+  renderTabbar();
+  updateTopbar();
+  renderView();
+
+  // warm up speech voices (no storage writes)
+  if (window.speechSynthesis && typeof window.speechSynthesis.getVoices === 'function') {
+    window.speechSynthesis.getVoices();
+    if (window.speechSynthesis.onvoiceschanged !== undefined) window.speechSynthesis.onvoiceschanged = function () { /* voices ready */ };
+  }
+})();
+</script>
+</body>
+</html>
